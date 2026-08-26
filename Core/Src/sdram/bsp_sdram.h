@@ -5,46 +5,44 @@
 #include <stdio.h>
 
 
-
 //#define W9812G6JH_SIZE 0x1000000  //16M字节
 #define IS42S16400J_SIZE (32*1024*1024)  //32M字节，W9825G6
 
-/*SDRAM 的bank选择*/  
-#define FMC_BANK_SDRAM            FMC_Bank2_SDRAM  
+/*SDRAM 的bank选择*/
+#define FMC_BANK_SDRAM            FMC_Bank2_SDRAM
 #define FMC_COMMAND_TARGET_BANK   FMC_SDRAM_CMD_TARGET_BANK2
 
 /**
   * @brief  FMC SDRAM 数据基地址
-  */   
+  */
 #define SDRAM_BANK_ADDR     ((uint32_t)0xD0000000)
-  
+
 /**
   * @brief  FMC SDRAM 数据宽度
-  */  
+  */
 /* #define SDRAM_MEMORY_WIDTH   FMC_SDMemory_Width_8b  */
-#define SDRAM_MEMORY_WIDTH    FMC_SDRAM_MEM_BUS_WIDTH_16 
+#define SDRAM_MEMORY_WIDTH    FMC_SDRAM_MEM_BUS_WIDTH_16
 
 /**
   * @brief  FMC SDRAM CAS Latency
-  */  
+  */
 /* #define SDRAM_CAS_LATENCY   FMC_CAS_Latency_2  */
 #define SDRAM_CAS_LATENCY    FMC_SDRAM_CAS_LATENCY_3
 
 /**
   * @brief  FMC SDRAM SDCLK时钟分频因子
-  */  
-#define SDCLOCK_PERIOD    FMC_SDRAM_CLOCK_PERIOD_2   
+  */
+#define SDCLOCK_PERIOD    FMC_SDRAM_CLOCK_PERIOD_2
 /* #define SDCLOCK_PERIOD    FMC_SDClock_Period_3 */
 
 /**
   * @brief  FMC SDRAM 突发读取特性
-  */  
+  */
 //#define SDRAM_READBURST    FMC_SDRAM_RBURST_DISABLE
-#define SDRAM_READBURST    FMC_Read_Burst_Enable  
-  
+#define SDRAM_READBURST    FMC_Read_Burst_Enable
+
 
 #define SDRAM_TIMEOUT                    ((uint32_t)0xFFFF)
-
 
 
 /**
@@ -59,8 +57,8 @@
 #define SDRAM_MODEREG_CAS_LATENCY_2              ((uint16_t)0x0020)
 #define SDRAM_MODEREG_CAS_LATENCY_3              ((uint16_t)0x0030)
 #define SDRAM_MODEREG_OPERATING_MODE_STANDARD    ((uint16_t)0x0000)
-#define SDRAM_MODEREG_WRITEBURST_MODE_PROGRAMMED ((uint16_t)0x0000) 
-#define SDRAM_MODEREG_WRITEBURST_MODE_SINGLE     ((uint16_t)0x0200)      
+#define SDRAM_MODEREG_WRITEBURST_MODE_PROGRAMMED ((uint16_t)0x0000)
+#define SDRAM_MODEREG_WRITEBURST_MODE_SINGLE     ((uint16_t)0x0200)
 
 
 /*信息输出*/
@@ -74,10 +72,10 @@
                                           }while(0)
 /**
   * @}
-  */  
+  */
 
-  
-/*地址信号线*/  
+
+/*地址信号线*/
 #define FMC_A0_GPIO_PORT         GPIOF
 #define FMC_A0_GPIO_CLK()        __GPIOF_CLK_ENABLE()
 #define FMC_A0_GPIO_PIN          GPIO_PIN_0
@@ -195,7 +193,7 @@
 #define FMC_D15_GPIO_CLK()       __GPIOD_CLK_ENABLE()
 #define FMC_D15_GPIO_PIN         GPIO_PIN_10
 
-/*控制信号线*/  
+/*控制信号线*/
 #define FMC_CS_GPIO_PORT         GPIOH
 #define FMC_CS_GPIO_CLK()        __GPIOH_CLK_ENABLE()
 #define FMC_CS_GPIO_PIN          GPIO_PIN_6
@@ -239,10 +237,13 @@
 
 /** @defgroup STM32429 SDRAM函数
   * @{
-  */ 
-void  SDRAM_Init(void);
-void  SDRAM_WriteBuffer(uint32_t* pBuffer, uint32_t uwWriteAddress, uint32_t uwBufferSize);
-void  SDRAM_ReadBuffer(uint32_t* pBuffer, uint32_t uwReadAddress, uint32_t uwBufferSize);
+  */
+void SDRAM_Init(void);
+
+void SDRAM_WriteBuffer(uint32_t *pBuffer, uint32_t uwWriteAddress, uint32_t uwBufferSize);
+
+void SDRAM_ReadBuffer(uint32_t *pBuffer, uint32_t uwReadAddress, uint32_t uwBufferSize);
+
 uint8_t SDRAM_Test(void);
 
 

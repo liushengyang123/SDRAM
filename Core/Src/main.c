@@ -21,7 +21,7 @@
 #include "usart.h"
 #include "gpio.h"
 #include "fmc.h"
-// #include "rng.h"
+#include "rng.h"
 #include "stm32h7xx_hal_rng.h"
 #include "./led/bsp_led.h"
 #include "./sdram/bsp_sdram.h"
@@ -45,7 +45,8 @@ RNG_HandleTypeDef rng;
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-
+extern SDRAM_HandleTypeDef hsdram2;
+void SDRAM_Initialization_Sequence(SDRAM_HandleTypeDef *hsdram);
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -83,9 +84,8 @@ static void MPU_Config(void);
   * @retval int
   */
 int main(void) {
-
     /* USER CODE BEGIN 1 */
-    setvbuf(stdout, NULL, _IONBF, 0);
+
     /* USER CODE END 1 */
 
     /* MPU Configuration--------------------------------------------------------*/
@@ -110,9 +110,10 @@ int main(void) {
     /* Initialize all configured peripherals */
     MX_GPIO_Init();
     MX_FMC_Init();
+    SDRAM_Initialization_Sequence(&hsdram2);
     MX_USART1_UART_Init();
 
-    // MX_RNG_Init();
+    MX_RNG_Init();
     /* USER CODE BEGIN 2 */
     RCC_PeriphCLKInitTypeDef PeriphClkInitStruct;
     printf("\r\n 欢迎使用野火  STM32 H743 开发板。\r\n");
@@ -124,16 +125,16 @@ int main(void) {
     /*蓝灯亮，表示正在读写SDRAM测试*/
     LED_BLUE;
 
-    PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_RNG;
-    PeriphClkInitStruct.RngClockSelection = RCC_RNGCLKSOURCE_PLL;
-    HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct);
+    // PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_RNG;
+    // PeriphClkInitStruct.RngClockSelection = RCC_RNGCLKSOURCE_PLL;
+    // HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct);
 
     /*使能RNG时钟*/
-    __HAL_RCC_RNG_CLK_ENABLE();
+    // __HAL_RCC_RNG_CLK_ENABLE();
     /*初始化RNG模块产生随机数*/
 
-    rng.Instance = RNG;
-    HAL_RNG_Init(&rng);
+    // rng.Instance = RNG;
+    // HAL_RNG_Init(&rng);
 
     printf("开始生成10000个SDRAM测试随机数\r\n");
 
@@ -144,7 +145,7 @@ int main(void) {
     printf("10000个SDRAM测试随机数生成完毕\r\n");
 
     SDRAM_Check();
-
+    LED_GREEN;
     /* USER CODE END 2 */
 
     /* Infinite loop */
@@ -214,6 +215,49 @@ void SystemClock_Config(void) {
     }
 }
 
+void SDRAM_Initialization_Sequence(SDRAM_HandleTypeDef *hsdram) {
+    FMC_SDRAM_CommandTypeDef Command;
+
+    // Step1: 使能SDRAM时钟
+    Command.CommandMode = FMC_SDRAM_CMD_CLK_ENABLE;
+    Command.CommandTarget = FMC_SDRAM_CMD_TARGET_BANK2;
+    Command.AutoRefreshNumber = 1;
+    Command.ModeRegisterDefinition = 0;
+    HAL_SDRAM_SendCommand(hsdram, &Command, 0xFFFF);
+
+    // 延时至少100us
+    HAL_Delay(1);
+
+    // Step2: 全部Bank预充电
+    Command.CommandMode = FMC_SDRAM_CMD_PALL;
+    Command.CommandTarget = FMC_SDRAM_CMD_TARGET_BANK2;
+    Command.AutoRefreshNumber = 1;
+    Command.ModeRegisterDefinition = 0;
+    HAL_SDRAM_SendCommand(hsdram, &Command, 0xFFFF);
+
+    // Step3: 自动刷新4次
+    Command.CommandMode = FMC_SDRAM_CMD_AUTOREFRESH_MODE;
+    Command.CommandTarget = FMC_SDRAM_CMD_TARGET_BANK2;
+    Command.AutoRefreshNumber = 4;
+    Command.ModeRegisterDefinition = 0;
+    HAL_SDRAM_SendCommand(hsdram, &Command, 0xFFFF);
+
+    // Step4: 设置模式寄存器 CAS=3，突发长度1，单写
+    uint32_t mode_reg = SDRAM_MODEREG_BURST_LENGTH_1 |
+                        SDRAM_MODEREG_BURST_TYPE_SEQUENTIAL |
+                        SDRAM_MODEREG_CAS_LATENCY_3 |
+                        SDRAM_MODEREG_OPERATING_MODE_STANDARD |
+                        SDRAM_MODEREG_WRITEBURST_MODE_SINGLE;
+    Command.CommandMode = FMC_SDRAM_CMD_LOAD_MODE;
+    Command.CommandTarget = FMC_SDRAM_CMD_TARGET_BANK2;
+    Command.AutoRefreshNumber = 1;
+    Command.ModeRegisterDefinition = mode_reg;
+    HAL_SDRAM_SendCommand(hsdram, &Command, 0xFFFF);
+
+    // Step5: 配置刷新速率 917（IS42S16400J 64ms/8192行）
+    HAL_SDRAM_ProgramRefreshRate(hsdram, 917);
+}
+
 /* USER CODE BEGIN 4 */
 void SDRAM_Check(void) {
     pSDRAM = (uint32_t *) SDRAM_BANK_ADDR;
@@ -228,6 +272,7 @@ void SDRAM_Check(void) {
         }
     }
     printf("写入总字节数:%d\r\n", (uint32_t) pSDRAM - SDRAM_BANK_ADDR);
+    printf("比较通过总字节数:%u\r\n", (uint32_t) pSDRAM - SDRAM_BANK_ADDR);
 
     count = 0;
     pSDRAM = (uint32_t *) SDRAM_BANK_ADDR;
@@ -262,12 +307,9 @@ void SDRAM_Check(void) {
 
 void MPU_Config(void) {
     MPU_Region_InitTypeDef MPU_InitStruct = {0};
-
-    /* Disables the MPU */
     HAL_MPU_Disable();
 
-    /** Initializes and configures the Region and the memory to be protected
-    */
+    // Region0：4GB 默认禁止访问
     MPU_InitStruct.Enable = MPU_REGION_ENABLE;
     MPU_InitStruct.Number = MPU_REGION_NUMBER0;
     MPU_InitStruct.BaseAddress = 0x0;
@@ -281,23 +323,23 @@ void MPU_Config(void) {
     MPU_InitStruct.IsBufferable = MPU_ACCESS_NOT_BUFFERABLE;
     HAL_MPU_ConfigRegion(&MPU_InitStruct);
 
-    // Region1：专门放行SDRAM 0xC0000000，全权限读写
+    // Region1：SDRAM 0xD0000000 32MB
     MPU_InitStruct.Enable = MPU_REGION_ENABLE;
     MPU_InitStruct.Number = MPU_REGION_NUMBER1;
-    MPU_InitStruct.BaseAddress = SDRAM_BANK_ADDR;  // 0xC0000000
-    MPU_InitStruct.Size = MPU_REGION_SIZE_32MB;   // 匹配IS42S16400J容量
+    MPU_InitStruct.BaseAddress = 0xD0000000;
+    MPU_InitStruct.Size = MPU_REGION_SIZE_32MB;
     MPU_InitStruct.SubRegionDisable = 0x00;
-    MPU_InitStruct.TypeExtField = MPU_TEX_LEVEL1;
+    MPU_InitStruct.TypeExtField = MPU_TEX_LEVEL0;
     MPU_InitStruct.AccessPermission = MPU_REGION_FULL_ACCESS;
     MPU_InitStruct.DisableExec = MPU_INSTRUCTION_ACCESS_DISABLE;
     MPU_InitStruct.IsShareable = MPU_ACCESS_NOT_SHAREABLE;
-    MPU_InitStruct.IsCacheable = MPU_ACCESS_CACHEABLE;
-    MPU_InitStruct.IsBufferable = MPU_ACCESS_BUFFERABLE;
+    MPU_InitStruct.IsCacheable = MPU_ACCESS_NOT_CACHEABLE;
+    MPU_InitStruct.IsBufferable = MPU_ACCESS_NOT_BUFFERABLE;
     HAL_MPU_ConfigRegion(&MPU_InitStruct);
 
-    /* Enables the MPU */
     HAL_MPU_Enable(MPU_PRIVILEGED_DEFAULT);
 }
+
 
 /**
   * @brief  This function is executed in case of error occurrence.
