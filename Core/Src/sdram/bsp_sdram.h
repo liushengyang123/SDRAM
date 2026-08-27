@@ -2,7 +2,6 @@
 #define	__SDRAM_H
 
 #include "stm32h7xx.h"
-#include <stdio.h>
 
 
 //#define W9812G6JH_SIZE 0x1000000  //16M×Ö½Ú
@@ -238,13 +237,7 @@
 /** @defgroup STM32429 SDRAMº¯Êý
   * @{
   */
-void SDRAM_Init(void);
+void SDRAM_InitSequence(SDRAM_HandleTypeDef *hsdram);
 
-void SDRAM_WriteBuffer(uint32_t *pBuffer, uint32_t uwWriteAddress, uint32_t uwBufferSize);
-
-void SDRAM_ReadBuffer(uint32_t *pBuffer, uint32_t uwReadAddress, uint32_t uwBufferSize);
-
-uint8_t SDRAM_Test(void);
-
-
+static void SDRAM_GPIO_Config(void);
 #endif /* __SDRAM_H */

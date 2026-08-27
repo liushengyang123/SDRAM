@@ -59,9 +59,9 @@ void MX_FMC_Init(void)
   SdramTiming.ExitSelfRefreshDelay = 8;
   SdramTiming.SelfRefreshTime = 5;
   SdramTiming.RowCycleDelay = 8;
-  SdramTiming.WriteRecoveryTime = 2;
+  SdramTiming.WriteRecoveryTime = 4;
   SdramTiming.RPDelay = 2;
-  SdramTiming.RCDDelay = 16;
+  SdramTiming.RCDDelay = 2;
 
   if (HAL_SDRAM_Init(&hsdram2, &SdramTiming) != HAL_OK)
   {

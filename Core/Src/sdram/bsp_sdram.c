@@ -3,14 +3,6 @@
 #include "main.h"
 
 static FMC_SDRAM_CommandTypeDef Command;
-SDRAM_HandleTypeDef hsdram1;
-#define sdramHandle hsdram1
-
-static void SDRAM_delay(__IO uint32_t nCount) {
-    __IO uint32_t index = 0;
-    for (index = (100000 * nCount); index != 0; index--) {
-    }
-}
 
 static void SDRAM_GPIO_Config(void) {
     GPIO_InitTypeDef GPIO_InitStructure;
@@ -144,7 +136,7 @@ static void SDRAM_GPIO_Config(void) {
     HAL_GPIO_Init(FMC_LDQM_GPIO_PORT, &GPIO_InitStructure);
 }
 
-static void SDRAM_InitSequence(SDRAM_HandleTypeDef *hsdram) {
+void SDRAM_InitSequence(SDRAM_HandleTypeDef *hsdram) {
     Command.CommandMode = FMC_SDRAM_CMD_CLK_ENABLE;
     Command.CommandTarget = FMC_COMMAND_TARGET_BANK;
     Command.AutoRefreshNumber = 1;
@@ -186,35 +178,4 @@ static void SDRAM_InitSequence(SDRAM_HandleTypeDef *hsdram) {
     if (HAL_SDRAM_ProgramRefreshRate(hsdram, 917) != HAL_OK) {
         Error_Handler();
     }
-}
-
-void SDRAM_Init(void) {
-    FMC_SDRAM_TimingTypeDef SdramTiming = {0};
-    SDRAM_GPIO_Config();
-    __HAL_RCC_FMC_CLK_ENABLE();
-
-    hsdram1.Instance = FMC_SDRAM_DEVICE;
-    hsdram1.Init.SDBank = FMC_SDRAM_BANK2;
-    hsdram1.Init.ColumnBitsNumber = FMC_SDRAM_COLUMN_BITS_NUM_9;
-    hsdram1.Init.RowBitsNumber = FMC_SDRAM_ROW_BITS_NUM_13;
-    hsdram1.Init.MemoryDataWidth = SDRAM_MEMORY_WIDTH;
-    hsdram1.Init.InternalBankNumber = FMC_SDRAM_INTERN_BANKS_NUM_4;
-    hsdram1.Init.CASLatency = FMC_SDRAM_CAS_LATENCY_3;
-    hsdram1.Init.WriteProtection = FMC_SDRAM_WRITE_PROTECTION_DISABLE;
-    hsdram1.Init.SDClockPeriod = FMC_SDRAM_CLOCK_PERIOD_2;
-    hsdram1.Init.ReadBurst = FMC_SDRAM_RBURST_ENABLE;
-    hsdram1.Init.ReadPipeDelay = FMC_SDRAM_RPIPE_DELAY_1;
-
-    SdramTiming.LoadToActiveDelay = 2;
-    SdramTiming.ExitSelfRefreshDelay = 8;
-    SdramTiming.SelfRefreshTime = 5;
-    SdramTiming.RowCycleDelay = 8;
-    SdramTiming.WriteRecoveryTime = 2;
-    SdramTiming.RPDelay = 2;
-    SdramTiming.RCDDelay = 2;
-
-    if (HAL_SDRAM_Init(&hsdram1, &SdramTiming) != HAL_OK) {
-        Error_Handler();
-    }
-    SDRAM_InitSequence(&hsdram1);
 }
