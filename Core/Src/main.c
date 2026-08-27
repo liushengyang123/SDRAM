@@ -22,6 +22,7 @@
 #include "usart.h"
 #include "gpio.h"
 #include "fmc.h"
+#include "stdio.h"
 #include "stm32h7xx_hal_rng.h"
 #include "./led/bsp_led.h"
 #include "./sdram/bsp_sdram.h"
@@ -32,16 +33,15 @@ void Delay(__IO uint32_t nCount);
 
 void SDRAM_Check(void);
 
-uint32_t RadomBuffer[10000];
+// #define SDRAM_SIZE (IS42S16400J_SIZE/4)
+#define SDRAM_SIZE 10000
+uint32_t RadomBuffer[SDRAM_SIZE];
 
-uint32_t ReadBuffer[10000];
-
-#define SDRAM_SIZE (IS42S16400J_SIZE/4)
+uint32_t ReadBuffer[SDRAM_SIZE];
 
 uint32_t *pSDRAM;
 
 long long count = 0, sdram_count = 0;
-RNG_HandleTypeDef rng;
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -112,42 +112,29 @@ int main(void) {
 
     /* Initialize all configured peripherals */
     MX_GPIO_Init();
-    MX_FMC_Init();
-    SDRAM_Initialization_Sequence(&hsdram2);
+    // MX_FMC_Init();
+    /*初始化SDRAM模块*/
+    // SDRAM_Initialization_Sequence(&hsdram2);
+    SDRAM_Init();
     MX_USART1_UART_Init();
     MX_RNG_Init();
     /* USER CODE BEGIN 2 */
-    RCC_PeriphCLKInitTypeDef PeriphClkInitStruct;
     printf("\r\n 欢迎使用野火  STM32 H743 开发板。\r\n");
 
     printf("\r\n野火STM32H743 SDRAM 读写测试例程\r\n");
 
-    /*初始化SDRAM模块*/
-    // SDRAM_Init();
     /*蓝灯亮，表示正在读写SDRAM测试*/
     LED_BLUE;
 
-    // PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_RNG;
-    // PeriphClkInitStruct.RngClockSelection = RCC_RNGCLKSOURCE_PLL;
-    // HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct);
-
-    /*使能RNG时钟*/
-    // __HAL_RCC_RNG_CLK_ENABLE();
-    /*初始化RNG模块产生随机数*/
-
-    // rng.Instance = RNG;
-    // HAL_RNG_Init(&rng);
-
     printf("开始生成10000个SDRAM测试随机数\r\n");
-
-    for (count = 0; count < 10000; count++) {
-        HAL_RNG_GenerateRandomNumber(&rng, &RadomBuffer[count]);
+    for (count = 0; count < SDRAM_SIZE; count++) {
+        HAL_RNG_GenerateRandomNumber(&hrng, &RadomBuffer[count]);
     }
 
     printf("10000个SDRAM测试随机数生成完毕\r\n");
+    printf("RadomBuffer 地址 = %p\r\n", RadomBuffer);
 
     SDRAM_Check();
-    LED_GREEN;
     /* USER CODE END 2 */
 
     /* Infinite loop */
@@ -269,25 +256,24 @@ void SDRAM_Check(void) {
         *pSDRAM = RadomBuffer[count];
         count++;
         pSDRAM++;
-        if (count >= 10000) {
+        if (count >= SDRAM_SIZE) {
             count = 0;
         }
     }
     printf("写入总字节数:%d\r\n", (uint32_t) pSDRAM - SDRAM_BANK_ADDR);
-    printf("比较通过总字节数:%u\r\n", (uint32_t) pSDRAM - SDRAM_BANK_ADDR);
-
     count = 0;
     pSDRAM = (uint32_t *) SDRAM_BANK_ADDR;
     printf("开始读取SDRAM并与原随机数比较\r\n");
     sdram_count = 0;
     for (; sdram_count < SDRAM_SIZE; sdram_count++) {
         if (*pSDRAM != RadomBuffer[count]) {
+            printf("比对错误! idx=%ld, SDRAM_VAL=%08X, BUF_VAL=%08X\r\n", sdram_count, *pSDRAM, RadomBuffer[count]);
             printf("数据比较错误――退出~\r\n");
             break;
         }
         count++;
         pSDRAM++;
-        if (count >= 10000) {
+        if (count >= SDRAM_SIZE) {
             count = 0;
         }
     }
