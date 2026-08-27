@@ -46,10 +46,6 @@ long long count = 0, sdram_count = 0;
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-extern SDRAM_HandleTypeDef hsdram2;
-
-void SDRAM_Initialization_Sequence(SDRAM_HandleTypeDef *hsdram);
-
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -113,8 +109,6 @@ int main(void) {
     /* Initialize all configured peripherals */
     MX_GPIO_Init();
     // MX_FMC_Init();
-    /*初始化SDRAM模块*/
-    // SDRAM_Initialization_Sequence(&hsdram2);
     SDRAM_Init();
     MX_USART1_UART_Init();
     MX_RNG_Init();
@@ -202,49 +196,6 @@ void SystemClock_Config(void) {
     if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK) {
         Error_Handler();
     }
-}
-
-void SDRAM_Initialization_Sequence(SDRAM_HandleTypeDef *hsdram) {
-    FMC_SDRAM_CommandTypeDef Command;
-
-    // Step1: 使能SDRAM时钟
-    Command.CommandMode = FMC_SDRAM_CMD_CLK_ENABLE;
-    Command.CommandTarget = FMC_SDRAM_CMD_TARGET_BANK2;
-    Command.AutoRefreshNumber = 1;
-    Command.ModeRegisterDefinition = 0;
-    HAL_SDRAM_SendCommand(hsdram, &Command, 0xFFFF);
-
-    // 延时至少100us
-    HAL_Delay(1);
-
-    // Step2: 全部Bank预充电
-    Command.CommandMode = FMC_SDRAM_CMD_PALL;
-    Command.CommandTarget = FMC_SDRAM_CMD_TARGET_BANK2;
-    Command.AutoRefreshNumber = 1;
-    Command.ModeRegisterDefinition = 0;
-    HAL_SDRAM_SendCommand(hsdram, &Command, 0xFFFF);
-
-    // Step3: 自动刷新4次
-    Command.CommandMode = FMC_SDRAM_CMD_AUTOREFRESH_MODE;
-    Command.CommandTarget = FMC_SDRAM_CMD_TARGET_BANK2;
-    Command.AutoRefreshNumber = 4;
-    Command.ModeRegisterDefinition = 0;
-    HAL_SDRAM_SendCommand(hsdram, &Command, 0xFFFF);
-
-    // Step4: 设置模式寄存器 CAS=3，突发长度1，单写
-    uint32_t mode_reg = SDRAM_MODEREG_BURST_LENGTH_1 |
-                        SDRAM_MODEREG_BURST_TYPE_SEQUENTIAL |
-                        SDRAM_MODEREG_CAS_LATENCY_3 |
-                        SDRAM_MODEREG_OPERATING_MODE_STANDARD |
-                        SDRAM_MODEREG_WRITEBURST_MODE_SINGLE;
-    Command.CommandMode = FMC_SDRAM_CMD_LOAD_MODE;
-    Command.CommandTarget = FMC_SDRAM_CMD_TARGET_BANK2;
-    Command.AutoRefreshNumber = 1;
-    Command.ModeRegisterDefinition = mode_reg;
-    HAL_SDRAM_SendCommand(hsdram, &Command, 0xFFFF);
-
-    // Step5: 配置刷新速率 917（IS42S16400J 64ms/8192行）
-    HAL_SDRAM_ProgramRefreshRate(hsdram, 917);
 }
 
 /* USER CODE BEGIN 4 */
