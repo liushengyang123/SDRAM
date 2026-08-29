@@ -29,6 +29,12 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "./touch/bsp_touch_gtxx.h"
+#include "./lcd/bsp_lcd.h"
+/* USER CODE END Includes */
+
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN PTD */
 void Delay(__IO uint32_t nCount);
 
 void SDRAM_Check(void);
@@ -42,10 +48,6 @@ uint32_t ReadBuffer[SDRAM_SIZE];
 uint32_t *pSDRAM;
 
 long long count = 0, sdram_count = 0;
-/* USER CODE END Includes */
-
-/* Private typedef -----------------------------------------------------------*/
-/* USER CODE BEGIN PTD */
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -75,7 +77,7 @@ static void MPU_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+void LTDC_demo(void);
 /* USER CODE END 0 */
 
 /**
@@ -116,6 +118,8 @@ int main(void) {
     /* USER CODE BEGIN 2 */
 
     SDRAM_Check();
+
+    LTDC_demo();
     /* USER CODE END 2 */
 
     /* Infinite loop */
@@ -224,6 +228,41 @@ void SDRAM_Check(void) {
         LED_RED;
         printf("SDRAM测试失败\r\n");
     }
+}
+
+void LTDC_demo() {
+    /* 必须先初始化触摸屏, 读取触摸芯片ID以判断不同尺寸类型的屏幕 */
+    GTP_Init_ReadID();
+
+    printf("\r\n提示：\r\n"
+        "如果是4.3寸/5寸的RGB屏幕，使用的触摸芯片可能是GT1151QM。\r\n"
+        "如果触摸或显示异常，请确认使用的屏幕触摸芯片型号，"
+        "在“bsp_i2c_touch.h”文件修改宏定义 LCD_TOUCH_IC_GT1151QM。\r\n\r\n");
+
+    /* LCD 端口初始化 */
+    LCD_Init();
+    /* LCD 第一层初始化 */
+    LCD_LayerInit(0, LCD_FB_START_ADDRESS,RGB888);
+    /* LCD 第二层初始化 */
+    LCD_LayerInit(1, LCD_FB_START_ADDRESS + (LCD_GetXSize() * LCD_GetYSize() * 4),ARGB8888);
+    /* 使能LCD，包括开背光 */
+    LCD_DisplayOn();
+
+    /* 选择LCD第一层 */
+    LCD_SelectLayer(0);
+
+    /* 第一层清屏，显示全黑 */
+    LCD_Clear(LCD_COLOR_BLACK);
+
+    /* 选择LCD第二层 */
+    LCD_SelectLayer(1);
+
+    /* 第二层清屏，显示全黑 */
+    LCD_Clear(LCD_COLOR_TRANSPARENT);
+
+    /* 配置第一和第二层的透明度,最小值为0，最大值为255*/
+    LCD_SetTransparency(0, 255);
+    LCD_SetTransparency(1, 0);
 }
 
 /* USER CODE END 4 */

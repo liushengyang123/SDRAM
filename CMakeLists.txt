@@ -48,7 +48,11 @@ enable_language(C ASM)
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME}
         Core/Src/led/bsp_led.c
-        Core/Src/sdram/bsp_sdram.c)
+        Core/Src/sdram/bsp_sdram.c
+        Core/Src/touch/bsp_i2c_touch.c
+        Core/Src/touch/bsp_touch_gtxx.c
+        Core/Src/lcd/bsp_lcd.c
+)
 
 ##==========新增链接脚本配置开始==========
 set(LINKER_SCRIPT ${CMAKE_SOURCE_DIR}/STM32H743XX_FLASH.ld)
