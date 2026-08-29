@@ -52,6 +52,7 @@ add_executable(${CMAKE_PROJECT_NAME}
         Core/Src/touch/bsp_i2c_touch.c
         Core/Src/touch/bsp_touch_gtxx.c
         Core/Src/lcd/bsp_lcd.c
+        Core/Src/delay/core_delay.c
 )
 
 ##==========新增链接脚本配置开始==========

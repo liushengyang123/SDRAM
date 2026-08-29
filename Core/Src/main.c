@@ -24,6 +24,7 @@
 #include "fmc.h"
 #include "stdio.h"
 #include "ltdc.h"
+#include "dma2d.h"
 #include "./led/bsp_led.h"
 #include "./sdram/bsp_sdram.h"
 
@@ -115,9 +116,10 @@ int main(void) {
     MX_USART1_UART_Init();
     MX_RNG_Init();
     MX_LTDC_Init();
+    MX_DMA2D_Init();
     /* USER CODE BEGIN 2 */
 
-    SDRAM_Check();
+    // SDRAM_Check();
 
     LTDC_demo();
     /* USER CODE END 2 */

@@ -1,62 +1,61 @@
 /**
   ******************************************************************************
   * @file    bsp_touch_gtxx.c
-  * @brief   ¸ÃÎÄ¼ş½ö½öÓÃÀ´¶ÁÈ¡GTxxx´¥ÃşĞ¾Æ¬µÄIDºÅ,ÓÃÒÔÇø·Ö²»Í¬µÄRGBÆÁÄ»
+  * @brief   è¯¥æ–‡ä»¶ä»…ä»…ç”¨æ¥è¯»å–GTxxxè§¦æ‘¸èŠ¯ç‰‡çš„IDå·,ç”¨ä»¥åŒºåˆ†ä¸åŒçš„RGBå±å¹•
   ******************************************************************************
   */
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h>
 #include "./bsp_touch_gtxx.h"
 #include "./bsp_i2c_touch.h"
 #include "../lcd/bsp_lcd.h"
 
 
-/* ´¥ÃşICÀàĞÍÄ¬ÈÏÎª5´çÆÁµÄic */
+/* è§¦æ‘¸ICç±»å‹é»˜è®¤ä¸º5å¯¸å±çš„ic */
 TOUCH_IC touchIC = GT9157;
 
 const TOUCH_PARAM_TypeDef touch_param[TOUCH_TYPE_NUM] =
 {
-    /* GT9157,5´çÆÁ */
+    /* GT9157,5å¯¸å± */
     {
         .max_width = 800,
         .max_height = 480,
         .config_reg_addr = 0x8047,
     },
-    /* GT911,7´çÆÁ */
+    /* GT911,7å¯¸å± */
     {
         .max_width = 800,
         .max_height = 480,
         .config_reg_addr = 0x8047,
     },
-    /* GT5688,4.3´çÆÁ */
+    /* GT5688,4.3å¯¸å± */
     {
         .max_width = 480,
         .max_height = 272,
         .config_reg_addr = 0x8050,
     },
-    /* GT917S,5´çÆÁ */
+    /* GT917S,5å¯¸å± */
     {
         .max_width = 800,
         .max_height = 480,
         .config_reg_addr = 0x8050,
     },
-    /* GT615,7´çÆÁ */
+    /* GT615,7å¯¸å± */
     {
         .max_width = 800,
         .max_height = 480,
-        .config_reg_addr = 0x8047, //¸ÃÆğÊ¼µØÖ·ÓëGT911µÄÒ»Ñù
+        .config_reg_addr = 0x8047, //è¯¥èµ·å§‹åœ°å€ä¸GT911çš„ä¸€æ ·
     },
 
 #if TOUCH_GT1151QM_LCD_4_3
-    /* GT1151QM,4.3´çÆÁ */
+    /* GT1151QM,4.3å¯¸å± */
     {
         .max_width = 480,
         .max_height = 272,
         .config_reg_addr = 0x8050,
     },
 #elif TOUCH_GT1151QM_LCD_5
-    /* GT1151QM,5´çÆÁ */
+    /* GT1151QM,5å¯¸å± */
     {
         .max_width = 800,
         .max_height = 480,
@@ -69,11 +68,11 @@ static int8_t GTP_I2C_Test(void);
 
 
 /**
-  * @brief   Ê¹ÓÃIIC½øĞĞÊı¾İ´«Êä
+  * @brief   ä½¿ç”¨IICè¿›è¡Œæ•°æ®ä¼ è¾“
   * @param
-  *		@arg i2c_msg:Êı¾İ´«Êä½á¹¹Ìå
-  *		@arg num:Êı¾İ´«Êä½á¹¹ÌåµÄ¸öÊı
-  * @retval  Õı³£Íê³ÉµÄ´«Êä½á¹¹¸öÊı£¬Èô²»Õı³££¬·µ»Ø0xff
+  *		@arg i2c_msg:æ•°æ®ä¼ è¾“ç»“æ„ä½“
+  *		@arg num:æ•°æ®ä¼ è¾“ç»“æ„ä½“çš„ä¸ªæ•°
+  * @retval  æ­£å¸¸å®Œæˆçš„ä¼ è¾“ç»“æ„ä¸ªæ•°ï¼Œè‹¥ä¸æ­£å¸¸ï¼Œè¿”å›0xff
   */
 static int I2C_Transfer(struct i2c_msg *msgs, int num) {
     int im = 0;
@@ -82,28 +81,28 @@ static int I2C_Transfer(struct i2c_msg *msgs, int num) {
     GTP_DEBUG_FUNC();
 
     for (im = 0; ret == 0 && im != num; im++) {
-        if ((msgs[im].flags & I2C_M_RD)) //¸ù¾İflagÅĞ¶ÏÊÇ¶ÁÊı¾İ»¹ÊÇĞ´Êı¾İ
+        if ((msgs[im].flags & I2C_M_RD)) //æ ¹æ®flagåˆ¤æ–­æ˜¯è¯»æ•°æ®è¿˜æ˜¯å†™æ•°æ®
         {
-            ret = I2C_ReadBytes(msgs[im].addr, msgs[im].buf, msgs[im].len); //IIC¶ÁÈ¡Êı¾İ
+            ret = I2C_ReadBytes(msgs[im].addr, msgs[im].buf, msgs[im].len); //IICè¯»å–æ•°æ®
         } else {
-            ret = I2C_WriteBytes(msgs[im].addr, msgs[im].buf, msgs[im].len); //IICĞ´ÈëÊı¾İ
+            ret = I2C_WriteBytes(msgs[im].addr, msgs[im].buf, msgs[im].len); //IICå†™å…¥æ•°æ®
         }
     }
 
     if (ret)
         return ret;
 
-    return im; //Õı³£Íê³ÉµÄ´«Êä½á¹¹¸öÊı
+    return im; //æ­£å¸¸å®Œæˆçš„ä¼ è¾“ç»“æ„ä¸ªæ•°
 }
 
 /**
-  * @brief   ´ÓIICÉè±¸ÖĞ¶ÁÈ¡Êı¾İ
+  * @brief   ä»IICè®¾å¤‡ä¸­è¯»å–æ•°æ®
   * @param
-  *		@arg client_addr:Éè±¸µØÖ·
-  *		@arg  buf[0~1]: ¶ÁÈ¡Êı¾İ¼Ä´æÆ÷µÄÆğÊ¼µØÖ·
-  *		@arg buf[2~len-1]: ´æ´¢¶Á³öÀ´Êı¾İµÄ»º³åbuffer
-  *		@arg len:    GTP_ADDR_LENGTH + read bytes count£¨¼Ä´æÆ÷µØÖ·³¤¶È+¶ÁÈ¡µÄÊı¾İ×Ö½ÚÊı£©
-  * @retval  i2c_msgs´«Êä½á¹¹ÌåµÄ¸öÊı£¬2Îª³É¹¦£¬ÆäËüÎªÊ§°Ü
+  *		@arg client_addr:è®¾å¤‡åœ°å€
+  *		@arg  buf[0~1]: è¯»å–æ•°æ®å¯„å­˜å™¨çš„èµ·å§‹åœ°å€
+  *		@arg buf[2~len-1]: å­˜å‚¨è¯»å‡ºæ¥æ•°æ®çš„ç¼“å†²buffer
+  *		@arg len:    GTP_ADDR_LENGTH + read bytes countï¼ˆå¯„å­˜å™¨åœ°å€é•¿åº¦+è¯»å–çš„æ•°æ®å­—èŠ‚æ•°ï¼‰
+  * @retval  i2c_msgsä¼ è¾“ç»“æ„ä½“çš„ä¸ªæ•°ï¼Œ2ä¸ºæˆåŠŸï¼Œå…¶å®ƒä¸ºå¤±è´¥
   */
 static int32_t GTP_I2C_Read(uint8_t client_addr, uint8_t *buf, int32_t len) {
     struct i2c_msg msgs[2];
@@ -111,23 +110,23 @@ static int32_t GTP_I2C_Read(uint8_t client_addr, uint8_t *buf, int32_t len) {
     int32_t retries = 0;
 
     GTP_DEBUG_FUNC();
-    /*Ò»¸ö¶ÁÊı¾İµÄ¹ı³Ì¿ÉÒÔ·ÖÎªÁ½¸ö´«Êä¹ı³Ì:
-     * 1. IIC  Ğ´Èë Òª¶ÁÈ¡µÄ¼Ä´æÆ÷µØÖ·
-     * 2. IIC  ¶ÁÈ¡  Êı¾İ
+    /*ä¸€ä¸ªè¯»æ•°æ®çš„è¿‡ç¨‹å¯ä»¥åˆ†ä¸ºä¸¤ä¸ªä¼ è¾“è¿‡ç¨‹:
+     * 1. IIC  å†™å…¥ è¦è¯»å–çš„å¯„å­˜å™¨åœ°å€
+     * 2. IIC  è¯»å–  æ•°æ®
      * */
 
-    msgs[0].flags = !I2C_M_RD; //Ğ´Èë
-    msgs[0].addr = client_addr; //IICÉè±¸µØÖ·
-    msgs[0].len = GTP_ADDR_LENGTH; //¼Ä´æÆ÷µØÖ·Îª2×Ö½Ú(¼´Ğ´ÈëÁ½×Ö½ÚµÄÊı¾İ)
-    msgs[0].buf = &buf[0]; //buf[0~1]´æ´¢µÄÊÇÒª¶ÁÈ¡µÄ¼Ä´æÆ÷µØÖ·
+    msgs[0].flags = !I2C_M_RD; //å†™å…¥
+    msgs[0].addr = client_addr; //IICè®¾å¤‡åœ°å€
+    msgs[0].len = GTP_ADDR_LENGTH; //å¯„å­˜å™¨åœ°å€ä¸º2å­—èŠ‚(å³å†™å…¥ä¸¤å­—èŠ‚çš„æ•°æ®)
+    msgs[0].buf = &buf[0]; //buf[0~1]å­˜å‚¨çš„æ˜¯è¦è¯»å–çš„å¯„å­˜å™¨åœ°å€
 
-    msgs[1].flags = I2C_M_RD; //¶ÁÈ¡
-    msgs[1].addr = client_addr; //IICÉè±¸µØÖ·
-    msgs[1].len = len - GTP_ADDR_LENGTH; //Òª¶ÁÈ¡µÄÊı¾İ³¤¶È
-    msgs[1].buf = &buf[GTP_ADDR_LENGTH]; //buf[GTP_ADDR_LENGTH]Ö®ºóµÄ»º³åÇø´æ´¢¶Á³öµÄÊı¾İ
+    msgs[1].flags = I2C_M_RD; //è¯»å–
+    msgs[1].addr = client_addr; //IICè®¾å¤‡åœ°å€
+    msgs[1].len = len - GTP_ADDR_LENGTH; //è¦è¯»å–çš„æ•°æ®é•¿åº¦
+    msgs[1].buf = &buf[GTP_ADDR_LENGTH]; //buf[GTP_ADDR_LENGTH]ä¹‹åçš„ç¼“å†²åŒºå­˜å‚¨è¯»å‡ºçš„æ•°æ®
 
     while (retries < 5) {
-        ret = I2C_Transfer(msgs, 2); //µ÷ÓÃIICÊı¾İ´«Êä¹ı³Ìº¯Êı£¬ÓĞ2¸ö´«Êä¹ı³Ì
+        ret = I2C_Transfer(msgs, 2); //è°ƒç”¨IICæ•°æ®ä¼ è¾“è¿‡ç¨‹å‡½æ•°ï¼Œæœ‰2ä¸ªä¼ è¾“è¿‡ç¨‹
         if (ret == 2)break;
         retries++;
     }
@@ -140,13 +139,13 @@ static int32_t GTP_I2C_Read(uint8_t client_addr, uint8_t *buf, int32_t len) {
 
 
 /**
-  * @brief   ÏòIICÉè±¸Ğ´ÈëÊı¾İ
+  * @brief   å‘IICè®¾å¤‡å†™å…¥æ•°æ®
   * @param
-  *		@arg client_addr:Éè±¸µØÖ·
-  *		@arg  buf[0~1]: ÒªĞ´ÈëµÄÊı¾İ¼Ä´æÆ÷µÄÆğÊ¼µØÖ·
-  *		@arg buf[2~len-1]: ÒªĞ´ÈëµÄÊı¾İ
-  *		@arg len:    GTP_ADDR_LENGTH + write bytes count£¨¼Ä´æÆ÷µØÖ·³¤¶È+Ğ´ÈëµÄÊı¾İ×Ö½ÚÊı£©
-  * @retval  i2c_msgs´«Êä½á¹¹ÌåµÄ¸öÊı£¬1Îª³É¹¦£¬ÆäËüÎªÊ§°Ü
+  *		@arg client_addr:è®¾å¤‡åœ°å€
+  *		@arg  buf[0~1]: è¦å†™å…¥çš„æ•°æ®å¯„å­˜å™¨çš„èµ·å§‹åœ°å€
+  *		@arg buf[2~len-1]: è¦å†™å…¥çš„æ•°æ®
+  *		@arg len:    GTP_ADDR_LENGTH + write bytes countï¼ˆå¯„å­˜å™¨åœ°å€é•¿åº¦+å†™å…¥çš„æ•°æ®å­—èŠ‚æ•°ï¼‰
+  * @retval  i2c_msgsä¼ è¾“ç»“æ„ä½“çš„ä¸ªæ•°ï¼Œ1ä¸ºæˆåŠŸï¼Œå…¶å®ƒä¸ºå¤±è´¥
   */
 static int32_t GTP_I2C_Write(uint8_t client_addr, uint8_t *buf, int32_t len) {
     struct i2c_msg msg;
@@ -154,16 +153,16 @@ static int32_t GTP_I2C_Write(uint8_t client_addr, uint8_t *buf, int32_t len) {
     int32_t retries = 0;
 
     GTP_DEBUG_FUNC();
-    /*Ò»¸öĞ´Êı¾İµÄ¹ı³ÌÖ»ĞèÒªÒ»¸ö´«Êä¹ı³Ì:
-     * 1. IICÁ¬Ğø Ğ´Èë Êı¾İ¼Ä´æÆ÷µØÖ·¼°Êı¾İ
+    /*ä¸€ä¸ªå†™æ•°æ®çš„è¿‡ç¨‹åªéœ€è¦ä¸€ä¸ªä¼ è¾“è¿‡ç¨‹:
+     * 1. IICè¿ç»­ å†™å…¥ æ•°æ®å¯„å­˜å™¨åœ°å€åŠæ•°æ®
      * */
-    msg.flags = !I2C_M_RD; //Ğ´Èë
-    msg.addr = client_addr; //´ÓÉè±¸µØÖ·
-    msg.len = len; //³¤¶ÈÖ±½ÓµÈÓÚ(¼Ä´æÆ÷µØÖ·³¤¶È+Ğ´ÈëµÄÊı¾İ×Ö½ÚÊı)
-    msg.buf = buf; //Ö±½ÓÁ¬ĞøĞ´Èë»º³åÇøÖĞµÄÊı¾İ(°üÀ¨ÁË¼Ä´æÆ÷µØÖ·)
+    msg.flags = !I2C_M_RD; //å†™å…¥
+    msg.addr = client_addr; //ä»è®¾å¤‡åœ°å€
+    msg.len = len; //é•¿åº¦ç›´æ¥ç­‰äº(å¯„å­˜å™¨åœ°å€é•¿åº¦+å†™å…¥çš„æ•°æ®å­—èŠ‚æ•°)
+    msg.buf = buf; //ç›´æ¥è¿ç»­å†™å…¥ç¼“å†²åŒºä¸­çš„æ•°æ®(åŒ…æ‹¬äº†å¯„å­˜å™¨åœ°å€)
 
     while (retries < 5) {
-        ret = I2C_Transfer(&msg, 1); //µ÷ÓÃIICÊı¾İ´«Êä¹ı³Ìº¯Êı£¬1¸ö´«Êä¹ı³Ì
+        ret = I2C_Transfer(&msg, 1); //è°ƒç”¨IICæ•°æ®ä¼ è¾“è¿‡ç¨‹å‡½æ•°ï¼Œ1ä¸ªä¼ è¾“è¿‡ç¨‹
         if (ret == 1)break;
         retries++;
     }
@@ -210,8 +209,8 @@ static int32_t GTP_Get_Info(void) {
 }
 
 
-/* ³õÊ¼»¯´¥ÃşĞ¾Æ¬,È»ºó¶ÁÈ¡´¥ÃşĞ¾Æ¬IDÒÔÅĞ¶Ï²»Í¬³ß´çÀàĞÍµÄÆÁÄ»
-   ±£´æµ±Ç°µÄÒº¾§ÆÁÀàĞÍµ½±äÁ¿ cur_lcd */
+/* åˆå§‹åŒ–è§¦æ‘¸èŠ¯ç‰‡,ç„¶åè¯»å–è§¦æ‘¸èŠ¯ç‰‡IDä»¥åˆ¤æ–­ä¸åŒå°ºå¯¸ç±»å‹çš„å±å¹•
+   ä¿å­˜å½“å‰çš„æ¶²æ™¶å±ç±»å‹åˆ°å˜é‡ cur_lcd */
 
 int32_t GTP_Init_ReadID(void) {
     int32_t ret = -1;
@@ -227,7 +226,7 @@ int32_t GTP_Init_ReadID(void) {
         return ret;
     }
     HAL_Delay(100);
-    //»ñÈ¡´¥ÃşICµÄĞÍºÅ
+    //è·å–è§¦æ‘¸ICçš„å‹å·
     GTP_Read_Version();
 
     GTP_Get_Info();
@@ -248,7 +247,7 @@ Output:
 *******************************************************/
 int32_t GTP_Read_Version(void) {
     int32_t ret = -1;
-    uint8_t buf[8] = {GTP_REG_VERSION >> 8, GTP_REG_VERSION & 0xff}; //¼Ä´æÆ÷µØÖ·
+    uint8_t buf[8] = {GTP_REG_VERSION >> 8, GTP_REG_VERSION & 0xff}; //å¯„å­˜å™¨åœ°å€
 
     GTP_DEBUG_FUNC();
 
@@ -259,15 +258,15 @@ int32_t GTP_Read_Version(void) {
     }
 
 #ifdef LCD_TOUCH_IC_GT1151QM
-    //GT1151QMĞ¾Æ¬
+    //GT1151QMèŠ¯ç‰‡
     if (buf[2] == '1' && buf[3] == '1' && buf[4] == '5') {
         GTP_INFO("IC Version: %c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[7], buf[6]);
         touchIC = GT1151QM;
 
 #if TOUCH_GT1151QM_LCD_4_3
-        cur_lcd = INCH_4_3; //ÉèÖÃµ±Ç°µÄÒº¾§ÆÁÀàĞÍ
+        cur_lcd = INCH_4_3; //è®¾ç½®å½“å‰çš„æ¶²æ™¶å±ç±»å‹
 #elif TOUCH_GT1151QM_LCD_5
-        cur_lcd = INCH_5; //ÉèÖÃµ±Ç°µÄÒº¾§ÆÁÀàĞÍ
+        cur_lcd = INCH_5; //è®¾ç½®å½“å‰çš„æ¶²æ™¶å±ç±»å‹
 #endif
     } else {
         GTP_INFO("Unknown IC Version: %c%c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[5], buf[7], buf[6]);
@@ -275,15 +274,15 @@ int32_t GTP_Read_Version(void) {
 #else
 
     if (buf[4] == '1') {
-        //GT911Ğ¾Æ¬
+        //GT911èŠ¯ç‰‡
         if (buf[2] == '9' && buf[3] == '1' && buf[4] == '1') {
             GTP_INFO("IC1 Version: %c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[7], buf[6]);
 
             touchIC = GT911;
-            /* ÉèÖÃµ±Ç°µÄÒº¾§ÆÁÀàĞÍ */
+            /* è®¾ç½®å½“å‰çš„æ¶²æ™¶å±ç±»å‹ */
             cur_lcd = INCH_7;
         }
-        //GT9157Ğ¾Æ¬
+        //GT9157èŠ¯ç‰‡
         else
             GTP_INFO("Unknown IC Version: %c%c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[5], buf[7], buf[6]);
     } else if (buf[4] == '5') {
@@ -291,35 +290,35 @@ int32_t GTP_Read_Version(void) {
             GTP_INFO("IC2 Version: %c%c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[5], buf[7], buf[6]);
 
             touchIC = GT9157;
-            /* ÉèÖÃµ±Ç°µÄÒº¾§ÆÁÀàĞÍ */
+            /* è®¾ç½®å½“å‰çš„æ¶²æ™¶å±ç±»å‹ */
             cur_lcd = INCH_5;
         }
-        //GT615Ğ¾Æ¬
+        //GT615èŠ¯ç‰‡
         else if (buf[2] == '6' && buf[3] == '1' && buf[4] == '5') {
             GTP_INFO("IC3 Version: %c%c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[5], buf[7], buf[6]);
 
             touchIC = GT615;
-            /* ÉèÖÃµ±Ç°µÄÒº¾§ÆÁÀàĞÍ */
+            /* è®¾ç½®å½“å‰çš„æ¶²æ™¶å±ç±»å‹ */
             cur_lcd = INCH_7;
         } else
             GTP_INFO("Unknown IC Version: %c%c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[5], buf[7], buf[6]);
     } else if (buf[4] == '8') {
-        //GT5688Ğ¾Æ¬
+        //GT5688èŠ¯ç‰‡
         if (buf[2] == '5' && buf[3] == '6' && buf[4] == '8' && buf[5] == '8') {
             GTP_INFO("IC4 Version: %c%c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[5], buf[7], buf[6]);
 
             touchIC = GT5688;
-            /* ÉèÖÃµ±Ç°µÄÒº¾§ÆÁÀàĞÍ */
+            /* è®¾ç½®å½“å‰çš„æ¶²æ™¶å±ç±»å‹ */
             cur_lcd = INCH_4_3;
         } else
             GTP_INFO("Unknown IC Version: %c%c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[5], buf[7], buf[6]);
     } else if (buf[4] == '7') {
-        //GT917SĞ¾Æ¬
+        //GT917SèŠ¯ç‰‡
         GTP_INFO("IC5 Version: %c%c%c%c_%02x%02x", buf[2], buf[3], buf[4], buf[5], buf[7], buf[6]);
 
         if (buf[2] == '9' && buf[3] == '1' && buf[4] == '7' && buf[5] == 'S') {
             touchIC = GT917S;
-            /* ÉèÖÃµ±Ç°µÄÒº¾§ÆÁÀàĞÍ */
+            /* è®¾ç½®å½“å‰çš„æ¶²æ™¶å±ç±»å‹ */
             cur_lcd = INCH_5;
         }
     } else
