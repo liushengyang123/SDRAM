@@ -5,8 +5,11 @@
     <file url="file://$PROJECT_DIR$/Core/Src/delay/core_delay.h" charset="GB2312" />
     <file url="file://$PROJECT_DIR$/Core/Src/fonts" charset="GB2312" />
     <file url="file://$PROJECT_DIR$/Core/Src/lcd" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/Core/Src/lcd/bsp_lcd.c" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Core/Src/lcd/bsp_lcd.h" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/Core/Src/sdram/bsp_sdram.c" charset="GB2312" />
     <file url="file://$PROJECT_DIR$/Core/Src/sdram/bsp_sdram.h" charset="GB2312" />
     <file url="file://$PROJECT_DIR$/Core/Src/touch" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/Core/Src/touch/bsp_touch_gtxx.c" charset="UTF-8" />
   </component>
 </project>

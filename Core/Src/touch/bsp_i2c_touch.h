@@ -11,17 +11,19 @@
 /*设定使用的电容屏IIC设备地址*/
 
 /* 如果用的是4.3寸/5寸的RGB屏，其触摸芯片可能是GT1151QM，它的I2C地址不同，需要定义这个宏切换一下地址 */
-#define LCD_TOUCH_IC_GT1151QM
+//#define LCD_TOUCH_IC_GT1151QM   //注释掉原来5寸屏的宏
+// #ifndef LCD_TOUCH_IC_GT1151QM
+/* 野火7寸电容屏 GT911 */
+#define LCD_TOUCH_IC_GT911      //新增7寸屏GT911触摸芯片
+#ifdef LCD_TOUCH_IC_GT911
 
-
-#ifndef LCD_TOUCH_IC_GT1151QM
 #define GTP_ADDRESS                      0xBA
 #else
 #define GTP_ADDRESS                      0x28
 /* 4.3寸和5寸电容屏都用 GT1151QM 这个新触摸芯片，
    只能选择这两个屏幕当中的一个，默认选5寸电容屏（定义宏为1选中）*/
-  #define TOUCH_GT1151QM_LCD_4_3    0   //使用的是4.3寸电容屏(GT1151QM)
-  #define TOUCH_GT1151QM_LCD_5      1   //使用的是5寸电容屏(GT1151QM)
+#define TOUCH_GT1151QM_LCD_4_3    0   //使用的是4.3寸电容屏(GT1151QM)
+#define TOUCH_GT1151QM_LCD_5      1   //使用的是5寸电容屏(GT1151QM)
 #endif
 
 
@@ -31,15 +33,15 @@
 /*I2C引脚*/
 #define GTP_I2C                          I2C2
 #define GTP_I2C_CLK_ENABLE()             __HAL_RCC_I2C2_CLK_ENABLE()
-#define GTP_I2C_CLK_INIT				         RCC_APB1PeriphClockCmd	
+#define GTP_I2C_CLK_INIT				     RCC_APB1PeriphClockCmd
 
-#define GTP_I2C_SCL_PIN                  GPIO_PIN_4                 
-#define GTP_I2C_SCL_GPIO_PORT            GPIOH                       
+#define GTP_I2C_SCL_PIN                  GPIO_PIN_4
+#define GTP_I2C_SCL_GPIO_PORT            GPIOH
 #define GTP_I2C_SCL_GPIO_CLK_ENABLE()    __HAL_RCC_GPIOH_CLK_ENABLE()
 #define GTP_I2C_SCL_AF                   GPIO_AF4_I2C2
 
-#define GTP_I2C_SDA_PIN                  GPIO_PIN_5                  
-#define GTP_I2C_SDA_GPIO_PORT            GPIOH                     
+#define GTP_I2C_SDA_PIN                  GPIO_PIN_5
+#define GTP_I2C_SDA_GPIO_PORT            GPIOH
 #define GTP_I2C_SDA_GPIO_CLK_ENABLE()    __HAL_RCC_GPIOH_CLK_ENABLE()
 #define GTP_I2C_SDA_AF                   GPIO_AF4_I2C2
 
@@ -67,10 +69,15 @@
 
 //函数接口
 void I2C_Touch_Init(void);
-uint32_t I2C_WriteBytes(uint8_t ClientAddr,uint8_t* pBuffer,  uint8_t NumByteToWrite);
-uint32_t I2C_ReadBytes(uint8_t ClientAddr,uint8_t* pBuffer, uint16_t NumByteToRead);
+
+uint32_t I2C_WriteBytes(uint8_t ClientAddr, uint8_t *pBuffer, uint8_t NumByteToWrite);
+
+uint32_t I2C_ReadBytes(uint8_t ClientAddr, uint8_t *pBuffer, uint16_t NumByteToRead);
+
 void I2C_ResetChip(void);
+
 void I2C_GTP_IRQDisable(void);
+
 void I2C_GTP_IRQEnable(void);
 
 #endif /* __I2C_TOUCH_H */

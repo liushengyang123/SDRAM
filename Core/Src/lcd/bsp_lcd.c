@@ -4,19 +4,19 @@
   * @author  fire
   * @version V1.0
   * @date    2016-xx-xx
-  * @brief   LCDÓ¦ÓÃº¯Êı½Ó¿Ú£¬Ö§³ÖARGB888/RGB888/RGB565/ARGB4444/ARGB1555 (²»º¬ÖĞÎÄÏÔÊ¾)
+  * @brief   LCDåº”ç”¨å‡½æ•°æ¥å£ï¼Œæ”¯æŒARGB888/RGB888/RGB565/ARGB4444/ARGB1555 (ä¸å«ä¸­æ–‡æ˜¾ç¤º)
   ******************************************************************************
   * @attention
   *
-  * ÊµÑéÆ½Ì¨:Ò°»ğ  STM32 H743 ¿ª·¢°å  
-  * ÂÛÌ³    :http://www.firebbs.cn
-  * ÌÔ±¦    :http://firestm32.taobao.com
+  * å®éªŒå¹³å°:é‡ç«  STM32 H743 å¼€å‘æ¿
+  * è®ºå›    :http://www.firebbs.cn
+  * æ·˜å®    :http://firestm32.taobao.com
   *
   ******************************************************************************
   */
 
 /* Includes ------------------------------------------------------------------*/
-#include "../lcd/bsp_lcd.h"
+#include "./bsp_lcd.h"
 
 #include "../delay/core_delay.h"
 #include "stm32h743xx.h"
@@ -25,18 +25,19 @@
 #include "stm32h7xx_hal_ltdc.h"
 #include "stm32h7xx_hal_rcc.h"
 #include "stm32h7xx_hal_rcc_ex.h"
-#include "../fonts//font24.c"
+#include "../fonts/font24.c"
+
 
 #define POLY_X(Z)              ((int32_t)((Points + Z)->X))
 #define POLY_Y(Z)              ((int32_t)((Points + Z)->Y))
 
 #define ABS(X)  ((X) > 0 ? (X) : -(X))
 
-static LTDC_HandleTypeDef Ltdc_Handler;
+static LTDC_HandleTypeDef  Ltdc_Handler;
 static DMA2D_HandleTypeDef Dma2d_Handler;
 
 /* Default LCD configuration with LCD Layer 1 */
-static uint32_t ActiveLayer = 0;
+static uint32_t            ActiveLayer = 0;
 static LCD_DrawPropTypeDef DrawProp[MAX_LAYER_NUMBER];
 /**
  * @brief  Initializes the LCD.
@@ -45,70 +46,70 @@ static LCD_DrawPropTypeDef DrawProp[MAX_LAYER_NUMBER];
  */
 
 
-/* ²»Í¬Òº¾§ÆÁµÄ²ÎÊı */
-const LCD_PARAM_TypeDef lcd_param[LCD_TYPE_NUM] = {
+/* ä¸åŒæ¶²æ™¶å±çš„å‚æ•° */
+const LCD_PARAM_TypeDef lcd_param[LCD_TYPE_NUM]={
 
-    /* 5´çÆÁ²ÎÊı */
-    {
-        /*¸ù¾İÒº¾§Êı¾İÊÖ²áµÄ²ÎÊıÅäÖÃ*/
-        .hbp = 46, //HSYNCºóµÄÎŞĞ§ÏñËØ
-        .vbp = 23, //VSYNCºóµÄÎŞĞ§ĞĞÊı
+  /* 5å¯¸å±å‚æ•° */
+  {
+    /*æ ¹æ®æ¶²æ™¶æ•°æ®æ‰‹å†Œçš„å‚æ•°é…ç½®*/
+    .hbp = 46,  //HSYNCåçš„æ— æ•ˆåƒç´ 
+    .vbp = 23,  //VSYNCåçš„æ— æ•ˆè¡Œæ•°
 
-        .hsw = 1, //HSYNC¿í¶È
-        .vsw = 3, //VSYNC¿í¶È
+    .hsw = 1,   //HSYNCå®½åº¦
+    .vsw = 3,   //VSYNCå®½åº¦
 
-        .hfp = 40, //HSYNCÇ°µÄÎŞĞ§ÏñËØ
-        .vfp = 13, //VSYNCÇ°µÄÎŞĞ§ĞĞÊı
+    .hfp = 40,  //HSYNCå‰çš„æ— æ•ˆåƒç´ 
+    .vfp = 13,  //VSYNCå‰çš„æ— æ•ˆè¡Œæ•°
 
-        .comment_clock_2byte = 33, //rgb565/argb4444µÈË«×Ö½ÚÏñËØÊ±ÍÆ¼öÊ¹ÓÃµÄÒº¾§Ê±ÖÓÆµÂÊ
-        .comment_clock_4byte = 21, //Argb8888µÈËÄ×Ö½ÚÏñËØÊ±ÍÆ¼öÊ¹ÓÃµÄÒº¾§Ê±ÖÓÆµÂÊ
-
-
-        .lcd_pixel_width = ((uint16_t) 800), //Òº¾§·Ö±æÂÊ£¬¿í
-        .lcd_pixel_height = ((uint16_t) 480), //Òº¾§·Ö±æÂÊ£¬¸ß
-
-    },
-
-    /* 7´çÆÁ²ÎÊı£¨Óë5´çÒ»Ñù£© */
-    {
-        /*¸ù¾İÒº¾§Êı¾İÊÖ²áµÄ²ÎÊıÅäÖÃ*/
-        .hbp = 46, //HSYNCºóµÄÎŞĞ§ÏñËØ
-        .vbp = 23, //VSYNCºóµÄÎŞĞ§ĞĞÊı
-
-        .hsw = 1, //HSYNC¿í¶È
-        .vsw = 1, //VSYNC¿í¶È
-
-        .hfp = 22, //HSYNCÇ°µÄÎŞĞ§ÏñËØ
-        .vfp = 22, //VSYNCÇ°µÄÎŞĞ§ĞĞÊı
-
-        .comment_clock_2byte = 33, //rgb565/argb4444µÈË«×Ö½ÚÏñËØÊ±ÍÆ¼öÊ¹ÓÃµÄÒº¾§Ê±ÖÓÆµÂÊ
-        .comment_clock_4byte = 21, //Argb8888µÈËÄ×Ö½ÚÏñËØÊ±ÍÆ¼öÊ¹ÓÃµÄÒº¾§Ê±ÖÓÆµÂÊ
+    .comment_clock_2byte = 33, //rgb565/argb4444ç­‰åŒå­—èŠ‚åƒç´ æ—¶æ¨èä½¿ç”¨çš„æ¶²æ™¶æ—¶é’Ÿé¢‘ç‡
+    .comment_clock_4byte = 21, //Argb8888ç­‰å››å­—èŠ‚åƒç´ æ—¶æ¨èä½¿ç”¨çš„æ¶²æ™¶æ—¶é’Ÿé¢‘ç‡
 
 
-        .lcd_pixel_width = ((uint16_t) 800), //Òº¾§·Ö±æÂÊ£¬¿í
-        .lcd_pixel_height = ((uint16_t) 480), //Òº¾§·Ö±æÂÊ£¬¸ß
+    .lcd_pixel_width = ((uint16_t)800),//æ¶²æ™¶åˆ†è¾¨ç‡ï¼Œå®½
+    .lcd_pixel_height = ((uint16_t)480),//æ¶²æ™¶åˆ†è¾¨ç‡ï¼Œé«˜
 
-    },
+  },
 
-    /* 4.3´çÆÁ²ÎÊı */
-    {
-        /*¸ù¾İÒº¾§Êı¾İÊÖ²áµÄ²ÎÊıÅäÖÃ*/
-        .hbp = 8, //HSYNCºóµÄÎŞĞ§ÏñËØ
-        .vbp = 2, //VSYNCºóµÄÎŞĞ§ĞĞÊı
+   /* 7å¯¸å±å‚æ•°ï¼ˆä¸5å¯¸ä¸€æ ·ï¼‰ */
+  {
+    /*æ ¹æ®æ¶²æ™¶æ•°æ®æ‰‹å†Œçš„å‚æ•°é…ç½®*/
+    .hbp = 46,  //HSYNCåçš„æ— æ•ˆåƒç´ 
+    .vbp = 23,  //VSYNCåçš„æ— æ•ˆè¡Œæ•°
 
-        .hsw = 41, //HSYNC¿í¶È
-        .vsw = 10, //VSYNC¿í¶È
+    .hsw = 1,  	//HSYNCå®½åº¦
+    .vsw = 1,   //VSYNCå®½åº¦
 
-        .hfp = 4, //HSYNCÇ°µÄÎŞĞ§ÏñËØ
-        .vfp = 4, //VSYNCÇ°µÄÎŞĞ§ĞĞÊı
+    .hfp = 22,  	//HSYNCå‰çš„æ— æ•ˆåƒç´ 
+    .vfp = 22,  	//VSYNCå‰çš„æ— æ•ˆè¡Œæ•°
 
-        .comment_clock_2byte = 15, //rgb565/argb4444µÈË«×Ö½ÚÏñËØÊ±ÍÆ¼öÊ¹ÓÃµÄÒº¾§Ê±ÖÓÆµÂÊ
-        .comment_clock_4byte = 15, //Argb8888µÈËÄ×Ö½ÚÏñËØÊ±ÍÆ¼öÊ¹ÓÃµÄÒº¾§Ê±ÖÓÆµÂÊ
+    .comment_clock_2byte = 33, //rgb565/argb4444ç­‰åŒå­—èŠ‚åƒç´ æ—¶æ¨èä½¿ç”¨çš„æ¶²æ™¶æ—¶é’Ÿé¢‘ç‡
+    .comment_clock_4byte = 21, //Argb8888ç­‰å››å­—èŠ‚åƒç´ æ—¶æ¨èä½¿ç”¨çš„æ¶²æ™¶æ—¶é’Ÿé¢‘ç‡
 
-        .lcd_pixel_width = 480, //Òº¾§·Ö±æÂÊ£¬¿í
-        .lcd_pixel_height = 272, //Òº¾§·Ö±æÂÊ£¬¸ß
 
-    }
+    .lcd_pixel_width = ((uint16_t)800),//æ¶²æ™¶åˆ†è¾¨ç‡ï¼Œå®½
+    .lcd_pixel_height = ((uint16_t)480),//æ¶²æ™¶åˆ†è¾¨ç‡ï¼Œé«˜
+
+  },
+
+  /* 4.3å¯¸å±å‚æ•° */
+  {
+      /*æ ¹æ®æ¶²æ™¶æ•°æ®æ‰‹å†Œçš„å‚æ•°é…ç½®*/
+    .hbp = 8,  //HSYNCåçš„æ— æ•ˆåƒç´ 
+    .vbp = 2,  //VSYNCåçš„æ— æ•ˆè¡Œæ•°
+
+    .hsw = 41,  	//HSYNCå®½åº¦
+    .vsw = 10,   //VSYNCå®½åº¦
+
+    .hfp = 4,  	//HSYNCå‰çš„æ— æ•ˆåƒç´ 
+    .vfp = 4,  	//VSYNCå‰çš„æ— æ•ˆè¡Œæ•°
+
+    .comment_clock_2byte = 15, //rgb565/argb4444ç­‰åŒå­—èŠ‚åƒç´ æ—¶æ¨èä½¿ç”¨çš„æ¶²æ™¶æ—¶é’Ÿé¢‘ç‡
+    .comment_clock_4byte = 15, //Argb8888ç­‰å››å­—èŠ‚åƒç´ æ—¶æ¨èä½¿ç”¨çš„æ¶²æ™¶æ—¶é’Ÿé¢‘ç‡
+
+    .lcd_pixel_width = 480,//æ¶²æ™¶åˆ†è¾¨ç‡ï¼Œå®½
+    .lcd_pixel_height = 272,//æ¶²æ™¶åˆ†è¾¨ç‡ï¼Œé«˜
+
+  }
 };
 
 
@@ -116,24 +117,20 @@ LCD_TypeDef cur_lcd = INCH_5;
 
 
 static void DrawChar(uint16_t Xpos, uint16_t Ypos, const uint8_t *c);
-
 static void FillTriangle(uint16_t x1, uint16_t x2, uint16_t x3, uint16_t y1, uint16_t y2, uint16_t y3);
+static void LL_FillBuffer(uint32_t LayerIndex, void *pDst, uint32_t xSize, uint32_t ySize, uint32_t OffLine, uint32_t ColorIndex);
+static void LL_ConvertLineToARGB8888(void * pSrc, void *pDst, uint32_t xSize, uint32_t ColorMode);
+ /**
+  * @brief  åˆå§‹åŒ–æ§åˆ¶LCDçš„IO
+  * @param  æ— 
+  * @retval æ— 
+  */
+static void LCD_GPIO_Config(void)
+{
+	GPIO_InitTypeDef GPIO_InitStruct;
 
-static void LL_FillBuffer(uint32_t LayerIndex, void *pDst, uint32_t xSize, uint32_t ySize, uint32_t OffLine,
-                          uint32_t ColorIndex);
-
-static void LL_ConvertLineToARGB8888(void *pSrc, void *pDst, uint32_t xSize, uint32_t ColorMode);
-
-/**
- * @brief  ³õÊ¼»¯¿ØÖÆLCDµÄIO
- * @param  ÎŞ
- * @retval ÎŞ
- */
-static void LCD_GPIO_Config(void) {
-    GPIO_InitTypeDef GPIO_InitStruct;
-
-    /* Ê¹ÄÜLCDÊ¹ÓÃµ½µÄÒı½ÅÊ±ÖÓ */
-    //ºìÉ«Êı¾İÏß
+    /* Ê¹ï¿½ï¿½LCDÊ¹ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ */
+    //ï¿½ï¿½É«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     LTDC_R0_GPIO_CLK_ENABLE();
     LTDC_R1_GPIO_CLK_ENABLE();
     LTDC_R2_GPIO_CLK_ENABLE();
@@ -163,1252 +160,1379 @@ static void LCD_GPIO_Config(void) {
     LTDC_VSYNC_GPIO_CLK_ENABLE();
     LTDC_DE_GPIO_CLK_ENABLE();
     LTDC_BL_GPIO_CLK_ENABLE();
-    /* GPIOÅäÖÃ */
+    /* GPIOï¿½ï¿½ï¿½ï¿½ */
 
-    /* ºìÉ«Êı¾İÏß */
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-    GPIO_InitStruct.Pull = GPIO_PULLUP;
+ /* çº¢è‰²æ•°æ®çº¿ */
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+  GPIO_InitStruct.Mode  = GPIO_MODE_AF_PP;
+  GPIO_InitStruct.Pull  = GPIO_PULLUP;
 
-    GPIO_InitStruct.Pin = LTDC_R0_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_R0_AF;
-    HAL_GPIO_Init(LTDC_R0_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_R0_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_R0_AF;
+  HAL_GPIO_Init(LTDC_R0_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_R1_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_R1_AF;
-    HAL_GPIO_Init(LTDC_R1_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_R1_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_R1_AF;
+  HAL_GPIO_Init(LTDC_R1_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_R2_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_R2_AF;
-    HAL_GPIO_Init(LTDC_R2_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_R2_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_R2_AF;
+  HAL_GPIO_Init(LTDC_R2_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_R3_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_R3_AF;
-    HAL_GPIO_Init(LTDC_R3_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_R3_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_R3_AF;
+  HAL_GPIO_Init(LTDC_R3_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_R4_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_R4_AF;
-    HAL_GPIO_Init(LTDC_R4_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_R4_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_R4_AF;
+  HAL_GPIO_Init(LTDC_R4_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_R5_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_R5_AF;
-    HAL_GPIO_Init(LTDC_R5_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_R5_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_R5_AF;
+  HAL_GPIO_Init(LTDC_R5_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_R6_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_R6_AF;
-    HAL_GPIO_Init(LTDC_R6_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_R6_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_R6_AF;
+  HAL_GPIO_Init(LTDC_R6_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_R7_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_R7_AF;
-    HAL_GPIO_Init(LTDC_R7_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_R7_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_R7_AF;
+  HAL_GPIO_Init(LTDC_R7_GPIO_PORT, &GPIO_InitStruct);
 
-    //ÂÌÉ«Êı¾İÏß
-    GPIO_InitStruct.Pin = LTDC_G0_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_G0_AF;
-    HAL_GPIO_Init(LTDC_G0_GPIO_PORT, &GPIO_InitStruct);
+  //ç»¿è‰²æ•°æ®çº¿
+  GPIO_InitStruct.Pin =   LTDC_G0_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_G0_AF;
+  HAL_GPIO_Init(LTDC_G0_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_G1_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_G1_AF;
-    HAL_GPIO_Init(LTDC_G1_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_G1_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_G1_AF;
+  HAL_GPIO_Init(LTDC_G1_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_G2_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_G2_AF;
-    HAL_GPIO_Init(LTDC_G2_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_G2_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_G2_AF;
+  HAL_GPIO_Init(LTDC_G2_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_G3_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_G3_AF;
-    HAL_GPIO_Init(LTDC_G3_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_G3_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_G3_AF;
+  HAL_GPIO_Init(LTDC_G3_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_G4_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_G4_AF;
-    HAL_GPIO_Init(LTDC_G4_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_G4_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_G4_AF;
+  HAL_GPIO_Init(LTDC_G4_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_G5_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_G5_AF;
-    HAL_GPIO_Init(LTDC_G5_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_G5_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_G5_AF;
+  HAL_GPIO_Init(LTDC_G5_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_G6_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_G6_AF;
-    HAL_GPIO_Init(LTDC_G6_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_G6_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_G6_AF;
+  HAL_GPIO_Init(LTDC_G6_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_G7_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_G7_AF;
-    HAL_GPIO_Init(LTDC_G7_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_G7_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_G7_AF;
+  HAL_GPIO_Init(LTDC_G7_GPIO_PORT, &GPIO_InitStruct);
 
-    //À¶É«Êı¾İÏß
-    GPIO_InitStruct.Pin = LTDC_B0_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_B0_AF;
-    HAL_GPIO_Init(LTDC_B0_GPIO_PORT, &GPIO_InitStruct);
+  //è“è‰²æ•°æ®çº¿
+  GPIO_InitStruct.Pin =   LTDC_B0_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_B0_AF;
+  HAL_GPIO_Init(LTDC_B0_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_B1_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_B1_AF;
-    HAL_GPIO_Init(LTDC_B1_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_B1_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_B1_AF;
+  HAL_GPIO_Init(LTDC_B1_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_B2_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_B2_AF;
-    HAL_GPIO_Init(LTDC_B2_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_B2_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_B2_AF;
+  HAL_GPIO_Init(LTDC_B2_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_B3_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_B3_AF;
-    HAL_GPIO_Init(LTDC_B3_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_B3_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_B3_AF;
+  HAL_GPIO_Init(LTDC_B3_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_B4_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_B4_AF;
-    HAL_GPIO_Init(LTDC_B4_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_B4_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_B4_AF;
+  HAL_GPIO_Init(LTDC_B4_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_B5_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_B5_AF;
-    HAL_GPIO_Init(LTDC_B5_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_B5_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_B5_AF;
+  HAL_GPIO_Init(LTDC_B5_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_B6_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_B6_AF;
-    HAL_GPIO_Init(LTDC_B6_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_B6_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_B6_AF;
+  HAL_GPIO_Init(LTDC_B6_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_B7_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_B7_AF;
-    HAL_GPIO_Init(LTDC_B7_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin =   LTDC_B7_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_B7_AF;
+  HAL_GPIO_Init(LTDC_B7_GPIO_PORT, &GPIO_InitStruct);
 
-    //¿ØÖÆĞÅºÅÏß
-    GPIO_InitStruct.Pin = LTDC_CLK_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_CLK_AF;
-    HAL_GPIO_Init(LTDC_CLK_GPIO_PORT, &GPIO_InitStruct);
+  //æ§åˆ¶ä¿¡å·çº¿
+  GPIO_InitStruct.Pin = LTDC_CLK_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_CLK_AF;
+  HAL_GPIO_Init(LTDC_CLK_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_HSYNC_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_HSYNC_AF;
-    HAL_GPIO_Init(LTDC_HSYNC_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin = LTDC_HSYNC_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_HSYNC_AF;
+  HAL_GPIO_Init(LTDC_HSYNC_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_VSYNC_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_VSYNC_AF;
-    HAL_GPIO_Init(LTDC_VSYNC_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin = LTDC_VSYNC_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_VSYNC_AF;
+  HAL_GPIO_Init(LTDC_VSYNC_GPIO_PORT, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Pin = LTDC_DE_GPIO_PIN;
-    GPIO_InitStruct.Alternate = LTDC_DE_AF;
-    HAL_GPIO_Init(LTDC_DE_GPIO_PORT, &GPIO_InitStruct);
+  GPIO_InitStruct.Pin = LTDC_DE_GPIO_PIN;
+  GPIO_InitStruct.Alternate = LTDC_DE_AF;
+  HAL_GPIO_Init(LTDC_DE_GPIO_PORT, &GPIO_InitStruct);
 
-    //±³¹âBL
-    GPIO_InitStruct.Pin = LTDC_BL_GPIO_PIN;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-    GPIO_InitStruct.Pull = GPIO_PULLUP;
+  //èƒŒå…‰BL
+  GPIO_InitStruct.Pin = LTDC_BL_GPIO_PIN;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
 
-    HAL_GPIO_Init(LTDC_BL_GPIO_PORT, &GPIO_InitStruct);
+  HAL_GPIO_Init(LTDC_BL_GPIO_PORT, &GPIO_InitStruct);
+
+
 }
-
 /**
-  * @brief  Ê±ÖÓÅäÖÃ
-  * @retval ÎŞ
+  * @brief  æ—¶é’Ÿé…ç½®
+  * @retval æ— 
   */
-void LCD_ClockConfig(void) {
-    static RCC_PeriphCLKInitTypeDef periph_clk_init_struct;
+void LCD_ClockConfig(void)
+{
+  static RCC_PeriphCLKInitTypeDef  periph_clk_init_struct;
 
-    /* Òº¾§ÆÁÊ±ÖÓÅäÖÃ */
-    /* 5´çÆÁµÄµäĞÍPCLKÎª27 MHz£¬Òò´ËPLL3RÅäÖÃÎªÌá¹©´ËÊ±ÖÓ */
-    /* AMPIRE640480 LCD clock configuration */
-    /* PLL3_VCO Input = HSE_VALUE/PLL3M = 1 Mhz */
-    /* PLL3_VCO Output = PLL3_VCO Input * PLL3N = 270 Mhz */
-    /* PLLLCDCLK = PLL3_VCO Output/PLL3R = 270/10 = 27Mhz */
-    /* LTDC clock frequency = PLLLCDCLK = 27 Mhz */
-    periph_clk_init_struct.PeriphClockSelection = RCC_PERIPHCLK_LTDC;
-    periph_clk_init_struct.PLL3.PLL3M = 25;
-    periph_clk_init_struct.PLL3.PLL3N = 270;
-    periph_clk_init_struct.PLL3.PLL3P = 2;
-    periph_clk_init_struct.PLL3.PLL3Q = 2;
-    periph_clk_init_struct.PLL3.PLL3R = 12;
-    HAL_RCCEx_PeriphCLKConfig(&periph_clk_init_struct);
+	/* æ¶²æ™¶å±æ—¶é’Ÿé…ç½® */
+	/* 5å¯¸å±çš„å…¸å‹PCLKä¸º27 MHzï¼Œå› æ­¤PLL3Ré…ç½®ä¸ºæä¾›æ­¤æ—¶é’Ÿ */
+	/* AMPIRE640480 LCD clock configuration */
+	/* PLL3_VCO Input = HSE_VALUE/PLL3M = 1 Mhz */
+	/* PLL3_VCO Output = PLL3_VCO Input * PLL3N = 270 Mhz */
+	/* PLLLCDCLK = PLL3_VCO Output/PLL3R = 270/10 = 27Mhz */
+	/* LTDC clock frequency = PLLLCDCLK = 27 Mhz */
+	periph_clk_init_struct.PeriphClockSelection = RCC_PERIPHCLK_LTDC;
+	periph_clk_init_struct.PLL3.PLL3M = 25;
+	periph_clk_init_struct.PLL3.PLL3N = 270;
+	periph_clk_init_struct.PLL3.PLL3P = 2;
+	periph_clk_init_struct.PLL3.PLL3Q = 2;
+	periph_clk_init_struct.PLL3.PLL3R = 12;
+	HAL_RCCEx_PeriphCLKConfig(&periph_clk_init_struct);
 }
-
-void LCD_Init(void) {
-    /* Ê¹ÄÜLTDCÊ±ÖÓ */
+void LCD_Init(void)
+{
+    /* ä½¿èƒ½LTDCæ—¶é’Ÿ */
     __HAL_RCC_LTDC_CLK_ENABLE();
-    /* Ê¹ÄÜDMA2DÊ±ÖÓ */
+    /* ä½¿èƒ½DMA2Dæ—¶é’Ÿ */
     __HAL_RCC_DMA2D_CLK_ENABLE();
-    /* Òº¾§ÆÁÊ±ÖÓÅäÖÃ */
-    LCD_ClockConfig();
-    /* ³õÊ¼»¯LCDÒı½Å */
+	  /* æ¶²æ™¶å±æ—¶é’Ÿé…ç½® */
+		LCD_ClockConfig();
+    /* åˆå§‹åŒ–LCDå¼•è„š */
     LCD_GPIO_Config();
-    // /* ³õÊ¼»¯SDRAM ÓÃ×÷LCD ÏÔ´æ*/
+    /* åˆå§‹åŒ–SDRAM ç”¨ä½œLCD æ˜¾å­˜*/
     // SDRAM_Init();
-    /* ÅäÖÃLTDC²ÎÊı */
+    /* é…ç½®LTDCå‚æ•° */
     Ltdc_Handler.Instance = LTDC;
-    /* ÅäÖÃĞĞÍ¬²½ĞÅºÅ¿í¶È(HSW-1) */
-    Ltdc_Handler.Init.HorizontalSync = HSW - 1;
-    /* ÅäÖÃ´¹Ö±Í¬²½ĞÅºÅ¿í¶È(VSW-1) */
-    Ltdc_Handler.Init.VerticalSync = VSW - 1;
-    /* ÅäÖÃ(HSW+HBP-1) */
-    Ltdc_Handler.Init.AccumulatedHBP = HSW + HBP - 1;
-    /* ÅäÖÃ(VSW+VBP-1) */
-    Ltdc_Handler.Init.AccumulatedVBP = VSW + VBP - 1;
-    /* ÅäÖÃ(HSW+HBP+ÓĞĞ§ÏñËØ¿í¶È-1) */
-    Ltdc_Handler.Init.AccumulatedActiveW = HSW + HBP + LCD_PIXEL_WIDTH - 1;
-    /* ÅäÖÃ(VSW+VBP+ÓĞĞ§ÏñËØ¸ß¶È-1) */
-    Ltdc_Handler.Init.AccumulatedActiveH = VSW + VBP + LCD_PIXEL_HEIGHT - 1;
-    /* ÅäÖÃ×Ü¿í¶È(HSW+HBP+ÓĞĞ§ÏñËØ¿í¶È+HFP-1) */
-    Ltdc_Handler.Init.TotalWidth = HSW + HBP + LCD_PIXEL_WIDTH + HFP - 1;
-    /* ÅäÖÃ×Ü¸ß¶È(VSW+VBP+ÓĞĞ§ÏñËØ¸ß¶È+VFP-1) */
-    Ltdc_Handler.Init.TotalHeigh = VSW + VBP + LCD_PIXEL_HEIGHT + VFP - 1;
+    /* é…ç½®è¡ŒåŒæ­¥ä¿¡å·å®½åº¦(HSW-1) */
+    Ltdc_Handler.Init.HorizontalSync =HSW-1;
+    /* é…ç½®å‚ç›´åŒæ­¥ä¿¡å·å®½åº¦(VSW-1) */
+    Ltdc_Handler.Init.VerticalSync = VSW-1;
+    /* é…ç½®(HSW+HBP-1) */
+    Ltdc_Handler.Init.AccumulatedHBP = HSW+HBP-1;
+    /* é…ç½®(VSW+VBP-1) */
+    Ltdc_Handler.Init.AccumulatedVBP = VSW+VBP-1;
+    /* é…ç½®(HSW+HBP+æœ‰æ•ˆåƒç´ å®½åº¦-1) */
+    Ltdc_Handler.Init.AccumulatedActiveW = HSW+HBP+LCD_PIXEL_WIDTH-1;
+    /* é…ç½®(VSW+VBP+æœ‰æ•ˆåƒç´ é«˜åº¦-1) */
+    Ltdc_Handler.Init.AccumulatedActiveH = VSW+VBP+LCD_PIXEL_HEIGHT-1;
+    /* é…ç½®æ€»å®½åº¦(HSW+HBP+æœ‰æ•ˆåƒç´ å®½åº¦+HFP-1) */
+    Ltdc_Handler.Init.TotalWidth =HSW+ HBP+LCD_PIXEL_WIDTH + HFP-1;
+    /* é…ç½®æ€»é«˜åº¦(VSW+VBP+æœ‰æ•ˆåƒç´ é«˜åº¦+VFP-1) */
+    Ltdc_Handler.Init.TotalHeigh =VSW+ VBP+LCD_PIXEL_HEIGHT + VFP-1;
 
-    /* ³õÊ¼»¯LCDµÄÏñËØ¿í¶ÈºÍ¸ß¶È */
-    Ltdc_Handler.LayerCfg->ImageWidth = LCD_PIXEL_WIDTH;
+    /* åˆå§‹åŒ–LCDçš„åƒç´ å®½åº¦å’Œé«˜åº¦ */
+    Ltdc_Handler.LayerCfg->ImageWidth  = LCD_PIXEL_WIDTH;
     Ltdc_Handler.LayerCfg->ImageHeight = LCD_PIXEL_HEIGHT;
-    /* ÉèÖÃLCD±³¾°²ãµÄÑÕÉ«£¬Ä¬ÈÏºÚÉ« */
+    /* è®¾ç½®LCDèƒŒæ™¯å±‚çš„é¢œè‰²ï¼Œé»˜è®¤é»‘è‰² */
     Ltdc_Handler.Init.Backcolor.Red = 0;
     Ltdc_Handler.Init.Backcolor.Green = 0;
     Ltdc_Handler.Init.Backcolor.Blue = 0;
-    /* ¼«ĞÔÅäÖÃ */
-    /* ³õÊ¼»¯ĞĞÍ¬²½¼«ĞÔ£¬µÍµçÆ½ÓĞĞ§ */
+    /* ææ€§é…ç½® */
+    /* åˆå§‹åŒ–è¡ŒåŒæ­¥ææ€§ï¼Œä½ç”µå¹³æœ‰æ•ˆ */
     Ltdc_Handler.Init.HSPolarity = LTDC_HSPOLARITY_AL;
-    /* ³õÊ¼»¯³¡Í¬²½¼«ĞÔ£¬µÍµçÆ½ÓĞĞ§ */
+    /* åˆå§‹åŒ–åœºåŒæ­¥ææ€§ï¼Œä½ç”µå¹³æœ‰æ•ˆ */
     Ltdc_Handler.Init.VSPolarity = LTDC_VSPOLARITY_AL;
-    /* ³õÊ¼»¯Êı¾İÓĞĞ§¼«ĞÔ£¬µÍµçÆ½ÓĞĞ§ */
+    /* åˆå§‹åŒ–æ•°æ®æœ‰æ•ˆææ€§ï¼Œä½ç”µå¹³æœ‰æ•ˆ */
     Ltdc_Handler.Init.DEPolarity = LTDC_DEPOLARITY_AL;
-    /* ³õÊ¼»¯ĞĞÏñËØÊ±ÖÓ¼«ĞÔ£¬Í¬ÊäÈëÊ±ÖÓ */
+    /* åˆå§‹åŒ–è¡Œåƒç´ æ—¶é’Ÿææ€§ï¼ŒåŒè¾“å…¥æ—¶é’Ÿ */
     Ltdc_Handler.Init.PCPolarity = LTDC_PCPOLARITY_IPC;
     HAL_LTDC_Init(&Ltdc_Handler);
-    /* ³õÊ¼»¯×ÖÌå */
+    /* åˆå§‹åŒ–å­—ä½“ */
     LCD_SetFont(&LCD_DEFAULT_FONT);
 }
 
 /**
-  * @brief  »ñÈ¡LCDµ±Ç°ÓĞĞ§²ãXÖáµÄ´óĞ¡
-  * @retval XÖáµÄ´óĞ¡
+  * @brief  è·å–LCDå½“å‰æœ‰æ•ˆå±‚Xè½´çš„å¤§å°
+  * @retval Xè½´çš„å¤§å°
   */
-uint32_t LCD_GetXSize(void) {
-    return Ltdc_Handler.LayerCfg[ActiveLayer].ImageWidth;
+uint32_t LCD_GetXSize(void)
+{
+  return Ltdc_Handler.LayerCfg[ActiveLayer].ImageWidth;
 }
 
 /**
-  * @brief  »ñÈ¡LCDµ±Ç°ÓĞĞ§²ãYÖáµÄ´óĞ¡
-  * @retval YÖáµÄ´óĞ¡
+  * @brief  è·å–LCDå½“å‰æœ‰æ•ˆå±‚Yè½´çš„å¤§å°
+  * @retval Yè½´çš„å¤§å°
   */
-uint32_t LCD_GetYSize(void) {
-    return Ltdc_Handler.LayerCfg[ActiveLayer].ImageHeight;
+uint32_t LCD_GetYSize(void)
+{
+  return Ltdc_Handler.LayerCfg[ActiveLayer].ImageHeight;
 }
 
 /**
-  * @brief  ÉèÖÃLCDµ±Ç°ÓĞĞ§²ãYÖáµÄ´óĞ¡
-  * @param  imageWidthPixels£ºÍ¼Ïñ¿í¶ÈÏñËØ¸öÊı
-  * @retval ÎŞ
+  * @brief  è®¾ç½®LCDå½“å‰æœ‰æ•ˆå±‚Yè½´çš„å¤§å°
+  * @param  imageWidthPixelsï¼šå›¾åƒå®½åº¦åƒç´ ä¸ªæ•°
+  * @retval æ— 
   */
-void LCD_SetXSize(uint32_t imageWidthPixels) {
-    Ltdc_Handler.LayerCfg[ActiveLayer].ImageWidth = imageWidthPixels;
+void LCD_SetXSize(uint32_t imageWidthPixels)
+{
+  Ltdc_Handler.LayerCfg[ActiveLayer].ImageWidth = imageWidthPixels;
 }
 
 /**
-  * @brief  ÉèÖÃLCDµ±Ç°ÓĞĞ§²ãYÖáµÄ´óĞ¡
-  * @param  imageHeightPixels£ºÍ¼Ïñ¸ß¶ÈÏñËØ¸öÊı
+  * @brief  è®¾ç½®LCDå½“å‰æœ‰æ•ˆå±‚Yè½´çš„å¤§å°
+  * @param  imageHeightPixelsï¼šå›¾åƒé«˜åº¦åƒç´ ä¸ªæ•°
   * @retval None
   */
-void LCD_SetYSize(uint32_t imageHeightPixels) {
-    Ltdc_Handler.LayerCfg[ActiveLayer].ImageHeight = imageHeightPixels;
+void LCD_SetYSize(uint32_t imageHeightPixels)
+{
+  Ltdc_Handler.LayerCfg[ActiveLayer].ImageHeight = imageHeightPixels;
 }
 
 /**
-  * @brief  ³õÊ¼»¯LCD²ã
-  * @param  LayerIndex:  Ç°¾°²ã(²ã1)»òÕß±³¾°²ã(²ã0)
-  * @param  FB_Address:  Ã¿Ò»²ãÏÔ´æµÄÊ×µØÖ·
-  * @param  PixelFormat: ²ãµÄÏñËØ¸ñÊ½
-  * @retval ÎŞ
+  * @brief  åˆå§‹åŒ–LCDå±‚
+  * @param  LayerIndex:  å‰æ™¯å±‚(å±‚1)æˆ–è€…èƒŒæ™¯å±‚(å±‚0)
+  * @param  FB_Address:  æ¯ä¸€å±‚æ˜¾å­˜çš„é¦–åœ°å€
+  * @param  PixelFormat: å±‚çš„åƒç´ æ ¼å¼
+  * @retval æ— 
   */
-void LCD_LayerInit(uint16_t LayerIndex, uint32_t FB_Address, uint32_t PixelFormat) {
-    LTDC_LayerCfgTypeDef layer_cfg;
+void LCD_LayerInit(uint16_t LayerIndex, uint32_t FB_Address,uint32_t PixelFormat)
+{
+  LTDC_LayerCfgTypeDef  layer_cfg;
 
-    /* ²ã³õÊ¼»¯ */
-    layer_cfg.WindowX0 = 0; //´°¿ÚÆğÊ¼Î»ÖÃX×ø±ê
-    layer_cfg.WindowX1 = LCD_GetXSize(); //´°¿Ú½áÊøÎ»ÖÃX×ø±ê
-    layer_cfg.WindowY0 = 0; //´°¿ÚÆğÊ¼Î»ÖÃY×ø±ê
-    layer_cfg.WindowY1 = LCD_GetYSize(); //´°¿Ú½áÊøÎ»ÖÃY×ø±ê
-    layer_cfg.PixelFormat = PixelFormat; //ÏñËØ¸ñÊ½
-    layer_cfg.FBStartAdress = FB_Address; //²ãÏÔ´æÊ×µØÖ·
-    layer_cfg.Alpha = 255; //ÓÃÓÚ»ìºÏµÄÍ¸Ã÷¶È³£Á¿£¬·¶Î§£¨0?255£©0ÎªÍêÈ«Í¸Ã÷
-    layer_cfg.Alpha0 = 0; //Ä¬ÈÏÍ¸Ã÷¶È³£Á¿£¬·¶Î§£¨0?255£©0ÎªÍêÈ«Í¸Ã÷
-    layer_cfg.Backcolor.Blue = 0; //²ã±³¾°ÑÕÉ«À¶É«·ÖÁ¿
-    layer_cfg.Backcolor.Green = 0; //²ã±³¾°ÑÕÉ«ÂÌÉ«·ÖÁ¿
-    layer_cfg.Backcolor.Red = 0; //²ã±³¾°ÑÕÉ«ºìÉ«·ÖÁ¿
-    layer_cfg.BlendingFactor1 = LTDC_BLENDING_FACTOR1_PAxCA; //²ã»ìºÏÏµÊı1
-    layer_cfg.BlendingFactor2 = LTDC_BLENDING_FACTOR2_PAxCA; //²ã»ìºÏÏµÊı2
-    layer_cfg.ImageWidth = LCD_GetXSize(); //ÉèÖÃÍ¼Ïñ¿í¶È
-    layer_cfg.ImageHeight = LCD_GetYSize(); //ÉèÖÃÍ¼Ïñ¸ß¶È
+  /* å±‚åˆå§‹åŒ– */
+  layer_cfg.WindowX0 = 0;				//çª—å£èµ·å§‹ä½ç½®Xåæ ‡
+  layer_cfg.WindowX1 = LCD_GetXSize();	//çª—å£ç»“æŸä½ç½®Xåæ ‡
+  layer_cfg.WindowY0 = 0;				//çª—å£èµ·å§‹ä½ç½®Yåæ ‡
+  layer_cfg.WindowY1 = LCD_GetYSize();  //çª—å£ç»“æŸä½ç½®Yåæ ‡
+  layer_cfg.PixelFormat = PixelFormat;	//åƒç´ æ ¼å¼
+  layer_cfg.FBStartAdress = FB_Address; //å±‚æ˜¾å­˜é¦–åœ°å€
+  layer_cfg.Alpha = 255;				//ç”¨äºæ··åˆçš„é€æ˜åº¦å¸¸é‡ï¼ŒèŒƒå›´ï¼ˆ0?255ï¼‰0ä¸ºå®Œå…¨é€æ˜
+  layer_cfg.Alpha0 = 0;					//é»˜è®¤é€æ˜åº¦å¸¸é‡ï¼ŒèŒƒå›´ï¼ˆ0?255ï¼‰0ä¸ºå®Œå…¨é€æ˜
+  layer_cfg.Backcolor.Blue = 0;			//å±‚èƒŒæ™¯é¢œè‰²è“è‰²åˆ†é‡
+  layer_cfg.Backcolor.Green = 0;		//å±‚èƒŒæ™¯é¢œè‰²ç»¿è‰²åˆ†é‡
+  layer_cfg.Backcolor.Red = 0;			//å±‚èƒŒæ™¯é¢œè‰²çº¢è‰²åˆ†é‡
+  layer_cfg.BlendingFactor1 = LTDC_BLENDING_FACTOR1_PAxCA;//å±‚æ··åˆç³»æ•°1
+  layer_cfg.BlendingFactor2 = LTDC_BLENDING_FACTOR2_PAxCA;//å±‚æ··åˆç³»æ•°2
+  layer_cfg.ImageWidth = LCD_GetXSize();//è®¾ç½®å›¾åƒå®½åº¦
+  layer_cfg.ImageHeight = LCD_GetYSize();//è®¾ç½®å›¾åƒé«˜åº¦
 
-    HAL_LTDC_ConfigLayer(&Ltdc_Handler, &layer_cfg, LayerIndex); //ÉèÖÃÑ¡ÖĞµÄ²ã²ÎÊı
+  HAL_LTDC_ConfigLayer(&Ltdc_Handler, &layer_cfg, LayerIndex); //è®¾ç½®é€‰ä¸­çš„å±‚å‚æ•°
 
-    DrawProp[LayerIndex].BackColor = LCD_COLOR_WHITE; //ÉèÖÃ²ãµÄ×ÖÌåÑÕÉ«
-    DrawProp[LayerIndex].pFont = &LCD_DEFAULT_FONT; //ÉèÖÃ²ãµÄ×ÖÌåÀàĞÍ
-    DrawProp[LayerIndex].TextColor = LCD_COLOR_BLACK; //ÉèÖÃ²ãµÄ×ÖÌå±³¾°ÑÕÉ«
+  DrawProp[LayerIndex].BackColor = LCD_COLOR_WHITE;//è®¾ç½®å±‚çš„å­—ä½“é¢œè‰²
+  DrawProp[LayerIndex].pFont     = &LCD_DEFAULT_FONT;//è®¾ç½®å±‚çš„å­—ä½“ç±»å‹
+  DrawProp[LayerIndex].TextColor = LCD_COLOR_BLACK; //è®¾ç½®å±‚çš„å­—ä½“èƒŒæ™¯é¢œè‰²
 
-    __HAL_LTDC_RELOAD_CONFIG(&Ltdc_Handler); //ÖØÔØ²ãµÄÅäÖÃ²ÎÊı
+  __HAL_LTDC_RELOAD_CONFIG(&Ltdc_Handler);//é‡è½½å±‚çš„é…ç½®å‚æ•°
 }
-
 /**
-  * @brief  Ñ¡ÔñLCD²ã
-  * @param  LayerIndex: Ç°¾°²ã(²ã1)»òÕß±³¾°²ã(²ã0)
-  * @retval ÎŞ
+  * @brief  é€‰æ‹©LCDå±‚
+  * @param  LayerIndex: å‰æ™¯å±‚(å±‚1)æˆ–è€…èƒŒæ™¯å±‚(å±‚0)
+  * @retval æ— 
   */
-void LCD_SelectLayer(uint32_t LayerIndex) {
-    ActiveLayer = LayerIndex;
+void LCD_SelectLayer(uint32_t LayerIndex)
+{
+  ActiveLayer = LayerIndex;
 }
 
 /**
-  * @brief  ÉèÖÃLCD²ãµÄ¿ÉÊÓ»¯
-  * @param  LayerIndex: Ç°¾°²ã(²ã1)»òÕß±³¾°²ã(²ã0)
-  * @param  State: ½ûÄÜ»òÕßÊ¹ÄÜ
-  * @retval ÎŞ
+  * @brief  è®¾ç½®LCDå±‚çš„å¯è§†åŒ–
+  * @param  LayerIndex: å‰æ™¯å±‚(å±‚1)æˆ–è€…èƒŒæ™¯å±‚(å±‚0)
+  * @param  State: ç¦èƒ½æˆ–è€…ä½¿èƒ½
+  * @retval æ— 
   */
-void LCD_SetLayerVisible(uint32_t LayerIndex, FunctionalState State) {
-    if (State == ENABLE) {
-        __HAL_LTDC_LAYER_ENABLE(&Ltdc_Handler, LayerIndex);
-    } else {
-        __HAL_LTDC_LAYER_DISABLE(&Ltdc_Handler, LayerIndex);
-    }
-    __HAL_LTDC_RELOAD_CONFIG(&Ltdc_Handler);
+void LCD_SetLayerVisible(uint32_t LayerIndex, FunctionalState State)
+{
+  if(State == ENABLE)
+  {
+    __HAL_LTDC_LAYER_ENABLE(&Ltdc_Handler, LayerIndex);
+  }
+  else
+  {
+    __HAL_LTDC_LAYER_DISABLE(&Ltdc_Handler, LayerIndex);
+  }
+  __HAL_LTDC_RELOAD_CONFIG(&Ltdc_Handler);
 }
 
 /**
-  * @brief  ÉèÖÃLCDµÄÍ¸Ã÷¶È³£Á¿
-  * @param  LayerIndex: Ç°¾°²ã(²ã1)»òÕß±³¾°²ã(²ã0)
-  * @param  Transparency: Í¸Ã÷¶È£¬·¶Î§£¨0?255£©0ÎªÍêÈ«Í¸Ã÷
-  * @retval ÎŞ
+  * @brief  è®¾ç½®LCDçš„é€æ˜åº¦å¸¸é‡
+  * @param  LayerIndex: å‰æ™¯å±‚(å±‚1)æˆ–è€…èƒŒæ™¯å±‚(å±‚0)
+  * @param  Transparency: é€æ˜åº¦ï¼ŒèŒƒå›´ï¼ˆ0?255ï¼‰0ä¸ºå®Œå…¨é€æ˜
+  * @retval æ— 
   */
-void LCD_SetTransparency(uint32_t LayerIndex, uint8_t Transparency) {
-    HAL_LTDC_SetAlpha(&Ltdc_Handler, Transparency, LayerIndex);
+void LCD_SetTransparency(uint32_t LayerIndex, uint8_t Transparency)
+{
+  HAL_LTDC_SetAlpha(&Ltdc_Handler, Transparency, LayerIndex);
 }
 
 /**
-  * @brief  ÉèÖÃLCD»º³åÖ¡µÄÊ×µØÖ·
-  * @param  LayerIndex: Ç°¾°²ã(²ã1)»òÕß±³¾°²ã(²ã0)
-  * @param  Address: LCD»º³åÖ¡µÄÊ×µØÖ·
-  * @retval ÎŞ
+  * @brief  è®¾ç½®LCDç¼“å†²å¸§çš„é¦–åœ°å€
+  * @param  LayerIndex: å‰æ™¯å±‚(å±‚1)æˆ–è€…èƒŒæ™¯å±‚(å±‚0)
+  * @param  Address: LCDç¼“å†²å¸§çš„é¦–åœ°å€
+  * @retval æ— 
   */
-void LCD_SetLayerAddress(uint32_t LayerIndex, uint32_t Address) {
-    HAL_LTDC_SetAddress(&Ltdc_Handler, Address, LayerIndex);
+void LCD_SetLayerAddress(uint32_t LayerIndex, uint32_t Address)
+{
+  HAL_LTDC_SetAddress(&Ltdc_Handler, Address, LayerIndex);
 }
 
 /**
-  * @brief  ÉèÖÃÏÔÊ¾´°¿Ú
-  * @param  LayerIndex: Ç°¾°²ã(²ã1)»òÕß±³¾°²ã(²ã0)
-  * @param  Xpos: LCD 	XÖáÆğÊ¼Î»ÖÃ
-  * @param  Ypos: LCD 	YÖáÆğÊ¼Î»ÖÃ
-  * @param  Width: LCD  ´°¿Ú´óĞ¡
-  * @param  Height: LCD ´°¿Ú´óĞ¡
+  * @brief  è®¾ç½®æ˜¾ç¤ºçª—å£
+  * @param  LayerIndex: å‰æ™¯å±‚(å±‚1)æˆ–è€…èƒŒæ™¯å±‚(å±‚0)
+  * @param  Xpos: LCD 	Xè½´èµ·å§‹ä½ç½®
+  * @param  Ypos: LCD 	Yè½´èµ·å§‹ä½ç½®
+  * @param  Width: LCD  çª—å£å¤§å°
+  * @param  Height: LCD çª—å£å¤§å°
   * @retval None
   */
-void LCD_SetLayerWindow(uint16_t LayerIndex, uint16_t Xpos, uint16_t Ypos, uint16_t Width, uint16_t Height) {
-    /* ÖØĞÂÉèÖÃ´°¿Ú´óĞ¡ */
-    HAL_LTDC_SetWindowSize(&Ltdc_Handler, Width, Height, LayerIndex);
+void LCD_SetLayerWindow(uint16_t LayerIndex, uint16_t Xpos, uint16_t Ypos, uint16_t Width, uint16_t Height)
+{
+  /* é‡æ–°è®¾ç½®çª—å£å¤§å° */
+  HAL_LTDC_SetWindowSize(&Ltdc_Handler, Width, Height, LayerIndex);
 
-    /* ÖØĞÂÉèÖÃ´°¿ÚµÄÆğÊ¼Î»ÖÃ */
-    HAL_LTDC_SetWindowPosition(&Ltdc_Handler, Xpos, Ypos, LayerIndex);
+  /* é‡æ–°è®¾ç½®çª—å£çš„èµ·å§‹ä½ç½® */
+  HAL_LTDC_SetWindowPosition(&Ltdc_Handler, Xpos, Ypos, LayerIndex);
 }
 
 
 /**
-  * @brief  ÉèÖÃLCDµ±Ç°²ãÎÄ×ÖÑÕÉ«
-  * @param  Color: ÎÄ×ÖÑÕÉ«
-  * @retval ÎŞ
+  * @brief  è®¾ç½®LCDå½“å‰å±‚æ–‡å­—é¢œè‰²
+  * @param  Color: æ–‡å­—é¢œè‰²
+  * @retval æ— 
   */
-void LCD_SetTextColor(uint32_t Color) {
-    DrawProp[ActiveLayer].TextColor = Color;
+void LCD_SetTextColor(uint32_t Color)
+{
+  DrawProp[ActiveLayer].TextColor = Color;
 }
 
 /**
-  * @brief  »ñÈ¡LCDµ±Ç°²ãÎÄ×ÖÑÕÉ«
-  * @retval ÎÄ×ÖÑÕÉ«
+  * @brief  è·å–LCDå½“å‰å±‚æ–‡å­—é¢œè‰²
+  * @retval æ–‡å­—é¢œè‰²
   */
-uint32_t LCD_GetTextColor(void) {
-    return DrawProp[ActiveLayer].TextColor;
+uint32_t LCD_GetTextColor(void)
+{
+  return DrawProp[ActiveLayer].TextColor;
 }
 
 /**
-  * @brief  ÉèÖÃLCDµ±Ç°²ãµÄÎÄ×Ö±³¾°ÑÕÉ«
-  * @param  Color: ÎÄ×Ö±³¾°ÑÕÉ«
-  * @retval ÎŞ
+  * @brief  è®¾ç½®LCDå½“å‰å±‚çš„æ–‡å­—èƒŒæ™¯é¢œè‰²
+  * @param  Color: æ–‡å­—èƒŒæ™¯é¢œè‰²
+  * @retval æ— 
   */
-void LCD_SetBackColor(uint32_t Color) {
-    DrawProp[ActiveLayer].BackColor = Color;
+void LCD_SetBackColor(uint32_t Color)
+{
+  DrawProp[ActiveLayer].BackColor = Color;
 }
 
 /**
-  * @brief  »ñÈ¡LCDµ±Ç°²ãµÄÎÄ×Ö±³¾°ÑÕÉ«
-  * @retval ÎÄ×Ö±³¾°ÑÕÉ«
+  * @brief  è·å–LCDå½“å‰å±‚çš„æ–‡å­—èƒŒæ™¯é¢œè‰²
+  * @retval æ–‡å­—èƒŒæ™¯é¢œè‰²
   */
-uint32_t LCD_GetBackColor(void) {
-    return DrawProp[ActiveLayer].BackColor;
+uint32_t LCD_GetBackColor(void)
+{
+  return DrawProp[ActiveLayer].BackColor;
 }
 
 /**
- * @brief  ÉèÖÃLCDÎÄ×ÖµÄÑÕÉ«ºÍ±³¾°µÄÑÕÉ«
- * @param  TextColor: Ö¸¶¨ÎÄ×ÖÑÕÉ«
- * @param  BackColor: Ö¸¶¨±³¾°ÑÕÉ«
- * @retval ÎŞ
+ * @brief  è®¾ç½®LCDæ–‡å­—çš„é¢œè‰²å’ŒèƒŒæ™¯çš„é¢œè‰²
+ * @param  TextColor: æŒ‡å®šæ–‡å­—é¢œè‰²
+ * @param  BackColor: æŒ‡å®šèƒŒæ™¯é¢œè‰²
+ * @retval æ— 
  */
-void LCD_SetColors(uint32_t TextColor, uint32_t BackColor) {
-    LCD_SetTextColor(TextColor);
-    LCD_SetBackColor(BackColor);
+void LCD_SetColors(uint32_t TextColor, uint32_t BackColor)
+{
+     LCD_SetTextColor (TextColor);
+     LCD_SetBackColor (BackColor);
 }
-
 /**
-  * @brief  ÉèÖÃLCDµ±Ç°²ãÏÔÊ¾µÄ×ÖÌå
-  * @param  fonts: ×ÖÌåÀàĞÍ
+  * @brief  è®¾ç½®LCDå½“å‰å±‚æ˜¾ç¤ºçš„å­—ä½“
+  * @param  fonts: å­—ä½“ç±»å‹
   * @retval None
   */
-void LCD_SetFont(sFONT *fonts) {
-    DrawProp[ActiveLayer].pFont = fonts;
+void LCD_SetFont(sFONT *fonts)
+{
+  DrawProp[ActiveLayer].pFont = fonts;
 }
 
 /**
-  * @brief  »ñÈ¡LCDµ±Ç°²ãÏÔÊ¾µÄ×ÖÌå
-  * @retval ×ÖÌåÀàĞÍ
+  * @brief  è·å–LCDå½“å‰å±‚æ˜¾ç¤ºçš„å­—ä½“
+  * @retval å­—ä½“ç±»å‹
   */
-sFONT *LCD_GetFont(void) {
-    return DrawProp[ActiveLayer].pFont;
+sFONT *LCD_GetFont(void)
+{
+  return DrawProp[ActiveLayer].pFont;
 }
 
 /**
-  * @brief  ¶ÁLCDµÄÏñËØÖµ
-  * @param  Xpos: X Öá×ø±êÎ»ÖÃ
-  * @param  Ypos: Y Öá×ø±êÎ»ÖÃ
-  * @retval RGBÏñËØÖµ
+  * @brief  è¯»LCDçš„åƒç´ å€¼
+  * @param  Xpos: X è½´åæ ‡ä½ç½®
+  * @param  Ypos: Y è½´åæ ‡ä½ç½®
+  * @retval RGBåƒç´ å€¼
   */
-uint32_t LCD_ReadPixel(uint16_t Xpos, uint16_t Ypos) {
-    uint32_t ret = 0;
+uint32_t LCD_ReadPixel(uint16_t Xpos, uint16_t Ypos)
+{
+  uint32_t ret = 0;
 
-    if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888) {
-        /* ´ÓSDRAMÏÔ´æÖĞ¶ÁÈ¡ÑÕÉ«Êı¾İ */
-        ret = *(__IO uint32_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (
-                                      2 * (Ypos * LCD_GetXSize() + Xpos)));
-    } else if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888) {
-        /* ´ÓSDRAMÏÔ´æÖĞ¶ÁÈ¡ÑÕÉ«Êı¾İ */
-        ret = (*(__IO uint8_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (
-                                      3 * (Ypos * LCD_GetXSize() + Xpos)) + 2) & 0x00FFFFFF);
-        ret |= (*(__IO uint8_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (
-                                       3 * (Ypos * LCD_GetXSize() + Xpos)) + 1) & 0x00FFFFFF);
-        ret |= (*(__IO uint8_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (
-                                       3 * (Ypos * LCD_GetXSize() + Xpos))) & 0x00FFFFFF);
-    } else if ((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88)) {
-        /* ´ÓSDRAMÏÔ´æÖĞ¶ÁÈ¡ÑÕÉ«Êı¾İ */
-        ret = *(__IO uint16_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (
-                                      2 * (Ypos * LCD_GetXSize() + Xpos)));
-    } else {
-        /* ´ÓSDRAMÏÔ´æÖĞ¶ÁÈ¡ÑÕÉ«Êı¾İ */
-        ret = *(__IO uint8_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (
-                                     2 * (Ypos * LCD_GetXSize() + Xpos)));
-    }
+  if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888)
+  {
+    /* ä»SDRAMæ˜¾å­˜ä¸­è¯»å–é¢œè‰²æ•°æ® */
+    ret = *(__IO uint32_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (4*(Ypos*LCD_GetXSize() + Xpos)));
+  }
+  else if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888)
+  {
+    /* ä»SDRAMæ˜¾å­˜ä¸­è¯»å–é¢œè‰²æ•°æ® */
+    ret  = (*(__IO uint8_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (3*(Ypos*LCD_GetXSize() + Xpos))+2) & 0x00FFFFFF);
+	ret |= (*(__IO uint8_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (3*(Ypos*LCD_GetXSize() + Xpos))+1) & 0x00FFFFFF);
+	ret |= (*(__IO uint8_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (3*(Ypos*LCD_GetXSize() + Xpos))) & 0x00FFFFFF);
+  }
+  else if((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88))
+  {
+    /* ä»SDRAMæ˜¾å­˜ä¸­è¯»å–é¢œè‰²æ•°æ® */
+    ret = *(__IO uint16_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (2*(Ypos*LCD_GetXSize() + Xpos)));
+  }
+  else
+  {
+    /* ä»SDRAMæ˜¾å­˜ä¸­è¯»å–é¢œè‰²æ•°æ® */
+    ret = *(__IO uint8_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (2*(Ypos*LCD_GetXSize() + Xpos)));
+  }
 
-    return ret;
+  return ret;
 }
 
 /**
-  * @brief  LCDµ±Ç°²ãÇåÆÁ
-  * @param  Color: ±³¾°ÑÕÉ«
+  * @brief  LCDå½“å‰å±‚æ¸…å±
+  * @param  Color: èƒŒæ™¯é¢œè‰²
   * @retval None
   */
-void LCD_Clear(uint32_t Color) {
-    /* ÇåÆÁ */
-    LL_FillBuffer(ActiveLayer, (uint32_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress), LCD_GetXSize(),
-                  LCD_GetYSize(), 0, Color);
+void LCD_Clear(uint32_t Color)
+{
+  /* æ¸…å± */
+  LL_FillBuffer(ActiveLayer, (uint32_t *)(Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress), LCD_GetXSize(), LCD_GetYSize(), 0, Color);
 }
 
 /**
-  * @brief  Çå³ıÒ»ĞĞ
-  * @param  Line: ĞĞ
+  * @brief  æ¸…é™¤ä¸€è¡Œ
+  * @param  Line: è¡Œ
   * @retval None
   */
-void LCD_ClearLine(uint32_t Line) {
-    uint32_t color_backup = DrawProp[ActiveLayer].TextColor;
-    DrawProp[ActiveLayer].TextColor = DrawProp[ActiveLayer].BackColor;
+void LCD_ClearLine(uint32_t Line)
+{
+  uint32_t color_backup = DrawProp[ActiveLayer].TextColor;
+  DrawProp[ActiveLayer].TextColor = DrawProp[ActiveLayer].BackColor;
 
-    /* »­Ò»¸ö¸ú±³¾°É«Ò»ÖÂµÄ¾ØĞÎÍê³ÉÇå³ı */
-    LCD_FillRect(0, (Line * DrawProp[ActiveLayer].pFont->Height), LCD_GetXSize(), DrawProp[ActiveLayer].pFont->Height);
+  /* ç”»ä¸€ä¸ªè·ŸèƒŒæ™¯è‰²ä¸€è‡´çš„çŸ©å½¢å®Œæˆæ¸…é™¤ */
+  LCD_FillRect(0, (Line * DrawProp[ActiveLayer].pFont->Height), LCD_GetXSize(), DrawProp[ActiveLayer].pFont->Height);
 
-    DrawProp[ActiveLayer].TextColor = color_backup;
-    LCD_SetTextColor(DrawProp[ActiveLayer].TextColor);
-    HAL_Delay(1);
+  DrawProp[ActiveLayer].TextColor = color_backup;
+  LCD_SetTextColor(DrawProp[ActiveLayer].TextColor);
+	HAL_Delay(1);
 }
 
 /**
-  * @brief  ÏÔÊ¾Ò»¸ö×Ö·û
-  * @param  Xpos: XÖáÆğÊ¼×ø±ê
-  * @param  Ypos: YÖáÆğÊ¼×ø±ê
-  * @param  Ascii: ×Ö·û ascii Âë,·¶Î§£¨ 0x20 ?0x7E £©
-  * @retval ÎŞ
+  * @brief  æ˜¾ç¤ºä¸€ä¸ªå­—ç¬¦
+  * @param  Xpos: Xè½´èµ·å§‹åæ ‡
+  * @param  Ypos: Yè½´èµ·å§‹åæ ‡
+  * @param  Ascii: å­—ç¬¦ ascii ç ,èŒƒå›´ï¼ˆ 0x20 ?0x7E ï¼‰
+  * @retval æ— 
   */
-void LCD_DisplayChar(uint16_t Xpos, uint16_t Ypos, uint8_t Ascii) {
-    DrawChar(Xpos, Ypos, &DrawProp[ActiveLayer].pFont->table[(Ascii - ' ') *\
-                                                             DrawProp[ActiveLayer].pFont->Height * (
-                                                                 (DrawProp[ActiveLayer].pFont->Width + 7) / 8)]);
+void LCD_DisplayChar(uint16_t Xpos, uint16_t Ypos, uint8_t Ascii)
+{
+    DrawChar(Xpos, Ypos, &DrawProp[ActiveLayer].pFont->table[(Ascii-' ') *\
+    DrawProp[ActiveLayer].pFont->Height * ((DrawProp[ActiveLayer].pFont->Width + 7) / 8)]);
 }
 
 /**
-  * @brief  ÏÔÊ¾×Ö·û´®
-  * @param  Xpos: XÖáÆğÊ¼×ø±ê
-  * @param  Ypos: YÖáÆğÊ¼×ø±ê
-  * @param  Text: ×Ö·û´®Ö¸Õë
-  * @param  Mode: ÏÔÊ¾¶ÔÆë·½Ê½£¬¿ÉÒÔÊÇCENTER_MODE¡¢RIGHT_MODE¡¢LEFT_MODE
+  * @brief  æ˜¾ç¤ºå­—ç¬¦ä¸²
+  * @param  Xpos: Xè½´èµ·å§‹åæ ‡
+  * @param  Ypos: Yè½´èµ·å§‹åæ ‡
+  * @param  Text: å­—ç¬¦ä¸²æŒ‡é’ˆ
+  * @param  Mode: æ˜¾ç¤ºå¯¹é½æ–¹å¼ï¼Œå¯ä»¥æ˜¯CENTER_MODEã€RIGHT_MODEã€LEFT_MODE
   * @retval None
   */
-void LCD_DisplayStringAt(uint16_t Xpos, uint16_t Ypos, uint8_t *Text, Text_AlignModeTypdef Mode) {
-    uint16_t ref_column = 1, i = 0;
-    uint32_t size = 0, xsize = 0;
-    uint8_t *ptr = Text;
+void LCD_DisplayStringAt(uint16_t Xpos, uint16_t Ypos, uint8_t *Text, Text_AlignModeTypdef Mode)
+{
+  uint16_t ref_column = 1, i = 0;
+  uint32_t size = 0, xsize = 0;
+  uint8_t  *ptr = Text;
 
-    /* »ñÈ¡×Ö·û´®´óĞ¡ */
-    while (*ptr++) size++;
+  /* è·å–å­—ç¬¦ä¸²å¤§å° */
+  while (*ptr++) size ++ ;
 
-    /* Ã¿Ò»ĞĞ¿ÉÒÔÏÔÊ¾×Ö·ûµÄÊıÁ¿ */
-    xsize = (LCD_GetXSize() / DrawProp[ActiveLayer].pFont->Width);
+  /* æ¯ä¸€è¡Œå¯ä»¥æ˜¾ç¤ºå­—ç¬¦çš„æ•°é‡ */
+  xsize = (LCD_GetXSize()/DrawProp[ActiveLayer].pFont->Width);
 
-    switch (Mode) {
-        case CENTER_MODE: {
-            ref_column = Xpos + ((xsize - size) * DrawProp[ActiveLayer].pFont->Width) / 2;
-            break;
-        }
-        case LEFT_MODE: {
-            ref_column = Xpos;
-            break;
-        }
-        case RIGHT_MODE: {
-            ref_column = -Xpos + ((xsize - size) * DrawProp[ActiveLayer].pFont->Width);
-            break;
-        }
-        default: {
-            ref_column = Xpos;
-            break;
-        }
-    }
-
-    /*¼ì²éÆğÊ¼ĞĞÊÇ·ñÔÚÏÔÊ¾·¶Î§ÄÚ */
-    if ((ref_column < 1) || (ref_column >= 0x8000)) {
-        ref_column = 1;
-    }
-
-    /* Ê¹ÓÃ×Ö·ûÏÔÊ¾º¯ÊıÏÔÊ¾Ã¿Ò»¸ö×Ö·û*/
-    while ((*Text != 0) & (((LCD_GetXSize() - (i * DrawProp[ActiveLayer].pFont->Width)) & 0xFFFF)\
-                           >= DrawProp[ActiveLayer].pFont->Width)) {
-        /* ÏÔÊ¾Ò»¸ö×Ö·û */
-        LCD_DisplayChar(ref_column, Ypos, *Text);
-        /* ¸ù¾İ×ÖÌå´óĞ¡¼ÆËãÏÂÒ»¸öÆ«ÒÆÎ»ÖÃ */
-        ref_column += DrawProp[ActiveLayer].pFont->Width;
-        /* Ö¸ÕëÖ¸ÏòÏÂÒ»¸ö×Ö·û */
-        Text++;
-        i++;
-    }
-}
-
-/**
-  * @brief  ÔÚÖ¸¶¨ĞĞÏÔÊ¾×Ö·û´®(×î¶à60¸ö)
-  * @param  Line: ÏÔÊ¾µÄĞĞ
-  * @param  ptr: ×Ö·û´®Ö¸Õë
-  * @retval ÎŞ
-  */
-void LCD_DisplayStringLine(uint16_t Line, uint8_t *ptr) {
-    LCD_DisplayStringAt(0, LINE(Line), ptr, LEFT_MODE);
-}
-
-/**
-  * @brief  »æÖÆË®Æ½Ïß
-  * @param  Xpos: XÖáÆğÊ¼×ø±ê
-  * @param  Ypos: YÖáÆğÊ¼×ø±ê
-  * @param  Length: ÏßµÄ³¤¶È
-  * @retval ÎŞ
-  */
-void LCD_DrawHLine(uint16_t Xpos, uint16_t Ypos, uint16_t Length) {
-    uint32_t Xaddress = 0;
-
-    if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888) {
-        Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 4 * (LCD_GetXSize() * Ypos + Xpos);
-    } else if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888) {
-        Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 3 * (LCD_GetXSize() * Ypos + Xpos);
-    } else if ((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88)) {
-        Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2 * (LCD_GetXSize() * Ypos + Xpos);
-    } else {
-        Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2 * (LCD_GetXSize() * Ypos + Xpos);
-    }
-    /* Ìî³äÊı¾İ */
-    LL_FillBuffer(ActiveLayer, (uint32_t *) Xaddress, Length, 1, 0, DrawProp[ActiveLayer].TextColor);
-}
-
-/**
-  * @brief  »æÖÆ´¹Ö±Ïß
-  * @param  Xpos: XÖáÆğÊ¼×ø±ê
-  * @param  Ypos: YÖáÆğÊ¼×ø±ê
-  * @param  Length: ÏßµÄ³¤¶È
-  * @retval ÎŞ
-  */
-void LCD_DrawVLine(uint16_t Xpos, uint16_t Ypos, uint16_t Length) {
-    uint32_t Xaddress = 0;
-
-    if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888) {
-        Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 4 * (LCD_GetXSize() * Ypos + Xpos);
-    } else if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888) {
-        Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 3 * (LCD_GetXSize() * Ypos + Xpos);
-    } else if ((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88)) {
-        Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2 * (LCD_GetXSize() * Ypos + Xpos);
-    } else {
-        Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2 * (LCD_GetXSize() * Ypos + Xpos);
-    }
-
-    /* Ìî³äÊı¾İ */
-    LL_FillBuffer(ActiveLayer, (uint32_t *) Xaddress, 1, Length, (LCD_GetXSize() - 1), DrawProp[ActiveLayer].TextColor);
-}
-
-/**
-  * @brief  Ö¸¶¨Á½µã»­Ò»ÌõÏß
-  * @param  x1: µÚÒ»µãXÖá×ø±ê
-  * @param  y1: µÚÒ»µãYÖá×ø±ê
-  * @param  x2: µÚ¶şµãXÖá×ø±ê
-  * @param  y2: µÚ¶şµãYÖá×ø±ê
-  * @retval ÎŞ
-  */
-void LCD_DrawLine(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2) {
-    int16_t deltax = 0, deltay = 0, x = 0, y = 0, xinc1 = 0, xinc2 = 0,
-            yinc1 = 0, yinc2 = 0, den = 0, num = 0, num_add = 0, num_pixels = 0,
-            curpixel = 0;
-
-    deltax = ABS(x2 - x1); /* ÇóxÖáµÄ¾ø¶ÔÖµ */
-    deltay = ABS(y2 - y1); /* ÇóyÖáµÄ¾ø¶ÔÖµ */
-    x = x1; /* µÚÒ»¸öÏñËØµÄx×ø±êÆğÊ¼Öµ */
-    y = y1; /* µÚÒ»¸öÏñËØµÄy×ø±êÆğÊ¼Öµ */
-
-    if (x2 >= x1) /* x×ø±êÖµÎªµİÔö */
+  switch (Mode)
+  {
+  case CENTER_MODE:
     {
-        xinc1 = 1;
-        xinc2 = 1;
-    } else /* x×ø±êÖµÎªµİ¼õ */
+      ref_column = Xpos + ((xsize - size)* DrawProp[ActiveLayer].pFont->Width) / 2;
+      break;
+    }
+  case LEFT_MODE:
     {
-        xinc1 = -1;
-        xinc2 = -1;
+      ref_column = Xpos;
+      break;
     }
-
-    if (y2 >= y1) /* y×ø±êÖµÎªµİÔö */
+  case RIGHT_MODE:
     {
-        yinc1 = 1;
-        yinc2 = 1;
-    } else /* y×ø±êÖµÎªµİ¼õ */
+      ref_column = - Xpos + ((xsize - size)*DrawProp[ActiveLayer].pFont->Width);
+      break;
+    }
+  default:
     {
-        yinc1 = -1;
-        yinc2 = -1;
+      ref_column = Xpos;
+      break;
     }
+  }
 
-    if (deltax >= deltay) /* Ã¿¸ö y ×ø±êÖµÖÁÉÙÓĞÒ»¸öx×ø±êÖµ*/
+  /*æ£€æŸ¥èµ·å§‹è¡Œæ˜¯å¦åœ¨æ˜¾ç¤ºèŒƒå›´å†… */
+  if ((ref_column < 1) || (ref_column >= 0x8000))
+  {
+    ref_column = 1;
+  }
+
+  /* ä½¿ç”¨å­—ç¬¦æ˜¾ç¤ºå‡½æ•°æ˜¾ç¤ºæ¯ä¸€ä¸ªå­—ç¬¦*/
+  while ((*Text != 0) & (((LCD_GetXSize() - (i*DrawProp[ActiveLayer].pFont->Width)) & 0xFFFF)\
+			>= DrawProp[ActiveLayer].pFont->Width))
+  {
+    /* æ˜¾ç¤ºä¸€ä¸ªå­—ç¬¦ */
+    LCD_DisplayChar(ref_column, Ypos, *Text);
+    /* æ ¹æ®å­—ä½“å¤§å°è®¡ç®—ä¸‹ä¸€ä¸ªåç§»ä½ç½® */
+    ref_column += DrawProp[ActiveLayer].pFont->Width;
+    /* æŒ‡é’ˆæŒ‡å‘ä¸‹ä¸€ä¸ªå­—ç¬¦ */
+    Text++;
+    i++;
+  }
+}
+
+/**
+  * @brief  åœ¨æŒ‡å®šè¡Œæ˜¾ç¤ºå­—ç¬¦ä¸²(æœ€å¤š60ä¸ª)
+  * @param  Line: æ˜¾ç¤ºçš„è¡Œ
+  * @param  ptr: å­—ç¬¦ä¸²æŒ‡é’ˆ
+  * @retval æ— 
+  */
+void LCD_DisplayStringLine(uint16_t Line, uint8_t *ptr)
+{
+  LCD_DisplayStringAt(0, LINE(Line), ptr, LEFT_MODE);
+}
+
+/**
+  * @brief  ç»˜åˆ¶æ°´å¹³çº¿
+  * @param  Xpos: Xè½´èµ·å§‹åæ ‡
+  * @param  Ypos: Yè½´èµ·å§‹åæ ‡
+  * @param  Length: çº¿çš„é•¿åº¦
+  * @retval æ— 
+  */
+void LCD_DrawHLine(uint16_t Xpos, uint16_t Ypos, uint16_t Length)
+{
+  uint32_t  Xaddress = 0;
+
+  if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888)
+  {
+    Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 4*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  else if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888)
+  {
+    Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 3*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  else if((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88))
+  {
+    Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  else
+  {
+    Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  /* å¡«å……æ•°æ® */
+  LL_FillBuffer(ActiveLayer, (uint32_t *)Xaddress, Length, 1, 0, DrawProp[ActiveLayer].TextColor);
+}
+
+/**
+  * @brief  ç»˜åˆ¶å‚ç›´çº¿
+  * @param  Xpos: Xè½´èµ·å§‹åæ ‡
+  * @param  Ypos: Yè½´èµ·å§‹åæ ‡
+  * @param  Length: çº¿çš„é•¿åº¦
+  * @retval æ— 
+  */
+void LCD_DrawVLine(uint16_t Xpos, uint16_t Ypos, uint16_t Length)
+{
+  uint32_t  Xaddress = 0;
+
+  if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888)
+  {
+    Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 4*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  else if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888)
+  {
+    Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 3*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  else if((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88))
+  {
+    Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  else
+  {
+    Xaddress = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2*(LCD_GetXSize()*Ypos + Xpos);
+  }
+
+  /* å¡«å……æ•°æ® */
+  LL_FillBuffer(ActiveLayer, (uint32_t *)Xaddress, 1, Length, (LCD_GetXSize() - 1), DrawProp[ActiveLayer].TextColor);
+}
+
+/**
+  * @brief  æŒ‡å®šä¸¤ç‚¹ç”»ä¸€æ¡çº¿
+  * @param  x1: ç¬¬ä¸€ç‚¹Xè½´åæ ‡
+  * @param  y1: ç¬¬ä¸€ç‚¹Yè½´åæ ‡
+  * @param  x2: ç¬¬äºŒç‚¹Xè½´åæ ‡
+  * @param  y2: ç¬¬äºŒç‚¹Yè½´åæ ‡
+  * @retval æ— 
+  */
+void LCD_DrawLine(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
+{
+  int16_t deltax = 0, deltay = 0, x = 0, y = 0, xinc1 = 0, xinc2 = 0,
+  yinc1 = 0, yinc2 = 0, den = 0, num = 0, num_add = 0, num_pixels = 0,
+  curpixel = 0;
+
+  deltax = ABS(x2 - x1);        /* æ±‚xè½´çš„ç»å¯¹å€¼ */
+  deltay = ABS(y2 - y1);        /* æ±‚yè½´çš„ç»å¯¹å€¼ */
+  x = x1;                       /* ç¬¬ä¸€ä¸ªåƒç´ çš„xåæ ‡èµ·å§‹å€¼ */
+  y = y1;                       /* ç¬¬ä¸€ä¸ªåƒç´ çš„yåæ ‡èµ·å§‹å€¼ */
+
+  if (x2 >= x1)                 /* xåæ ‡å€¼ä¸ºé€’å¢ */
+  {
+    xinc1 = 1;
+    xinc2 = 1;
+  }
+  else                          /* xåæ ‡å€¼ä¸ºé€’å‡ */
+  {
+    xinc1 = -1;
+    xinc2 = -1;
+  }
+
+  if (y2 >= y1)                 /* yåæ ‡å€¼ä¸ºé€’å¢ */
+  {
+    yinc1 = 1;
+    yinc2 = 1;
+  }
+  else                          /* yåæ ‡å€¼ä¸ºé€’å‡ */
+  {
+    yinc1 = -1;
+    yinc2 = -1;
+  }
+
+  if (deltax >= deltay)         /* æ¯ä¸ª y åæ ‡å€¼è‡³å°‘æœ‰ä¸€ä¸ªxåæ ‡å€¼*/
+  {
+    xinc1 = 0;                  /* å½“åˆ†å­å¤§äºæˆ–ç­‰äºåˆ†æ¯æ—¶ä¸è¦æ”¹å˜ x */
+    yinc2 = 0;                  /* ä¸è¦ä¸ºæ¯æ¬¡è¿­ä»£æ›´æ”¹ y */
+    den = deltax;
+    num = deltax / 2;
+    num_add = deltay;
+    num_pixels = deltax;         /* xæ¯”yå¤šçš„å€¼ */
+  }
+  else                          /* æ¯ä¸ª x åæ ‡å€¼è‡³å°‘æœ‰ä¸€ä¸ªyåæ ‡å€¼ */
+  {
+    xinc2 = 0;                  /* ä¸è¦ä¸ºæ¯æ¬¡è¿­ä»£æ›´æ”¹ x */
+    yinc1 = 0;                  /* å½“åˆ†å­å¤§äºæˆ–ç­‰äºåˆ†æ¯æ—¶ä¸è¦æ”¹å˜ y */
+    den = deltay;
+    num = deltay / 2;
+    num_add = deltax;
+    num_pixels = deltay;         /* yæ¯”xå¤šçš„å€¼ */
+  }
+
+  for (curpixel = 0; curpixel <= num_pixels; curpixel++)
+  {
+    LCD_DrawPixel(x, y, DrawProp[ActiveLayer].TextColor);   /* ç»˜åˆ¶å½“å‰åƒç´ ç‚¹ */
+    num += num_add;                            /* åœ¨åˆ†æ•°çš„åŸºç¡€ä¸Šå¢åŠ åˆ†å­ */
+    if (num >= den)                           /* æ£€æŸ¥åˆ†å­å¤§äºæˆ–ç­‰äºåˆ†æ¯ */
     {
-        xinc1 = 0; /* µ±·Ö×Ó´óÓÚ»òµÈÓÚ·ÖÄ¸Ê±²»Òª¸Ä±ä x */
-        yinc2 = 0; /* ²»ÒªÎªÃ¿´Îµü´ú¸ü¸Ä y */
-        den = deltax;
-        num = deltax / 2;
-        num_add = deltay;
-        num_pixels = deltax; /* x±Èy¶àµÄÖµ */
-    } else /* Ã¿¸ö x ×ø±êÖµÖÁÉÙÓĞÒ»¸öy×ø±êÖµ */
+      num -= den;                             /* è®¡ç®—æ–°çš„åˆ†å­å€¼ */
+      x += xinc1;                             /* xå€¼é€’å¢ */
+      y += yinc1;                             /* yå€¼é€’å¢ */
+    }
+    x += xinc2;                               /* yå€¼é€’å¢ */
+    y += yinc2;                               /* yå€¼é€’å¢ */
+  }
+}
+
+/**
+  * @brief  ç»˜åˆ¶ä¸€ä¸ªçŸ©å½¢
+  * @param  Xpos:   Xè½´åæ ‡
+  * @param  Ypos:   Yè½´åæ ‡
+  * @param  Width:  çŸ©å½¢å®½åº¦
+  * @param  Height: çŸ©å½¢é«˜åº¦
+  * @retval æ— 
+  */
+void LCD_DrawRect(uint16_t Xpos, uint16_t Ypos, uint16_t Width, uint16_t Height)
+{
+  /* ç»˜åˆ¶æ°´å¹³çº¿ */
+  LCD_DrawHLine(Xpos, Ypos, Width);
+  LCD_DrawHLine(Xpos, (Ypos+ Height), Width);
+
+  /* ç»˜åˆ¶å‚ç›´çº¿ */
+  LCD_DrawVLine(Xpos, Ypos, Height);
+  LCD_DrawVLine((Xpos + Width), Ypos, Height);
+}
+
+/**
+  * @brief  ç»˜åˆ¶ä¸€ä¸ªåœ†å½¢
+  * @param  Xpos:   Xè½´åæ ‡
+  * @param  Ypos:   Yè½´åæ ‡
+  * @param  Radius: åœ†çš„åŠå¾„
+  * @retval æ— 
+  */
+void LCD_DrawCircle(uint16_t Xpos, uint16_t Ypos, uint16_t Radius)
+{
+  int32_t   decision;    /* å†³ç­–å˜é‡ */
+  uint32_t  current_x;   /* å½“å‰xåæ ‡å€¼ */
+  uint32_t  current_y;   /* å½“å‰yåæ ‡å€¼ */
+
+  decision = 3 - (Radius << 1);
+  current_x = 0;
+  current_y = Radius;
+
+  while (current_x <= current_y)
+  {
+    LCD_DrawPixel((Xpos + current_x), (Ypos - current_y), DrawProp[ActiveLayer].TextColor);
+
+    LCD_DrawPixel((Xpos - current_x), (Ypos - current_y), DrawProp[ActiveLayer].TextColor);
+
+    LCD_DrawPixel((Xpos + current_y), (Ypos - current_x), DrawProp[ActiveLayer].TextColor);
+
+    LCD_DrawPixel((Xpos - current_y), (Ypos - current_x), DrawProp[ActiveLayer].TextColor);
+
+    LCD_DrawPixel((Xpos + current_x), (Ypos + current_y), DrawProp[ActiveLayer].TextColor);
+
+    LCD_DrawPixel((Xpos - current_x), (Ypos + current_y), DrawProp[ActiveLayer].TextColor);
+
+    LCD_DrawPixel((Xpos + current_y), (Ypos + current_x), DrawProp[ActiveLayer].TextColor);
+
+    LCD_DrawPixel((Xpos - current_y), (Ypos + current_x), DrawProp[ActiveLayer].TextColor);
+
+    if (decision < 0)
     {
-        xinc2 = 0; /* ²»ÒªÎªÃ¿´Îµü´ú¸ü¸Ä x */
-        yinc1 = 0; /* µ±·Ö×Ó´óÓÚ»òµÈÓÚ·ÖÄ¸Ê±²»Òª¸Ä±ä y */
-        den = deltay;
-        num = deltay / 2;
-        num_add = deltax;
-        num_pixels = deltay; /* y±Èx¶àµÄÖµ */
+      decision += (current_x << 2) + 6;
     }
-
-    for (curpixel = 0; curpixel <= num_pixels; curpixel++) {
-        LCD_DrawPixel(x, y, DrawProp[ActiveLayer].TextColor); /* »æÖÆµ±Ç°ÏñËØµã */
-        num += num_add; /* ÔÚ·ÖÊıµÄ»ù´¡ÉÏÔö¼Ó·Ö×Ó */
-        if (num >= den) /* ¼ì²é·Ö×Ó´óÓÚ»òµÈÓÚ·ÖÄ¸ */
-        {
-            num -= den; /* ¼ÆËãĞÂµÄ·Ö×ÓÖµ */
-            x += xinc1; /* xÖµµİÔö */
-            y += yinc1; /* yÖµµİÔö */
-        }
-        x += xinc2; /* yÖµµİÔö */
-        y += yinc2; /* yÖµµİÔö */
+    else
+    {
+      decision += ((current_x - current_y) << 2) + 10;
+      current_y--;
     }
+    current_x++;
+  }
 }
 
 /**
-  * @brief  »æÖÆÒ»¸ö¾ØĞÎ
-  * @param  Xpos:   XÖá×ø±ê
-  * @param  Ypos:   YÖá×ø±ê
-  * @param  Width:  ¾ØĞÎ¿í¶È
-  * @param  Height: ¾ØĞÎ¸ß¶È
-  * @retval ÎŞ
+  * @brief  ç»˜åˆ¶ä¸€æ¡æŠ˜çº¿
+  * @param  Points: æŒ‡å‘ç‚¹æ•°ç»„çš„æŒ‡é’ˆ
+  * @param  PointCount: ç‚¹æ•°
+  * @retval æ— 
   */
-void LCD_DrawRect(uint16_t Xpos, uint16_t Ypos, uint16_t Width, uint16_t Height) {
-    /* »æÖÆË®Æ½Ïß */
-    LCD_DrawHLine(Xpos, Ypos, Width);
-    LCD_DrawHLine(Xpos, (Ypos + Height), Width);
+void LCD_DrawPolygon(pPoint Points, uint16_t PointCount)
+{
+  int16_t x = 0, y = 0;
 
-    /* »æÖÆ´¹Ö±Ïß */
-    LCD_DrawVLine(Xpos, Ypos, Height);
-    LCD_DrawVLine((Xpos + Width), Ypos, Height);
+  if(PointCount < 2)
+  {
+    return;
+  }
+
+  LCD_DrawLine(Points->X, Points->Y, (Points+PointCount-1)->X, (Points+PointCount-1)->Y);
+
+  while(--PointCount)
+  {
+    x = Points->X;
+    y = Points->Y;
+    Points++;
+    LCD_DrawLine(x, y, Points->X, Points->Y);
+  }
 }
 
 /**
-  * @brief  »æÖÆÒ»¸öÔ²ĞÎ
-  * @param  Xpos:   XÖá×ø±ê
-  * @param  Ypos:   YÖá×ø±ê
-  * @param  Radius: Ô²µÄ°ë¾¶
-  * @retval ÎŞ
+  * @brief  ç»˜åˆ¶ä¸€ä¸ªæ¤­åœ†
+  * @param  Xpos:   Xè½´åæ ‡
+  * @param  Ypos:   Yè½´åæ ‡
+  * @param  XRadius: æ¤­åœ†Xè½´åŠå¾„
+  * @param  YRadius: æ¤­åœ†Yè½´åŠå¾„
+  * @retval æ— 
   */
-void LCD_DrawCircle(uint16_t Xpos, uint16_t Ypos, uint16_t Radius) {
-    int32_t decision; /* ¾ö²ß±äÁ¿ */
-    uint32_t current_x; /* µ±Ç°x×ø±êÖµ */
-    uint32_t current_y; /* µ±Ç°y×ø±êÖµ */
+void LCD_DrawEllipse(int Xpos, int Ypos, int XRadius, int YRadius)
+{
+  int x = 0, y = -YRadius, err = 2-2*XRadius, e2;
+  float k = 0, rad1 = 0, rad2 = 0;
 
-    decision = 3 - (Radius << 1);
-    current_x = 0;
-    current_y = Radius;
+  rad1 = XRadius;
+  rad2 = YRadius;
 
-    while (current_x <= current_y) {
-        LCD_DrawPixel((Xpos + current_x), (Ypos - current_y), DrawProp[ActiveLayer].TextColor);
+  k = (float)(rad2/rad1);
 
-        LCD_DrawPixel((Xpos - current_x), (Ypos - current_y), DrawProp[ActiveLayer].TextColor);
+  do {
+    LCD_DrawPixel((Xpos-(uint16_t)(x/k)), (Ypos+y), DrawProp[ActiveLayer].TextColor);
+    LCD_DrawPixel((Xpos+(uint16_t)(x/k)), (Ypos+y), DrawProp[ActiveLayer].TextColor);
+    LCD_DrawPixel((Xpos+(uint16_t)(x/k)), (Ypos-y), DrawProp[ActiveLayer].TextColor);
+    LCD_DrawPixel((Xpos-(uint16_t)(x/k)), (Ypos-y), DrawProp[ActiveLayer].TextColor);
 
-        LCD_DrawPixel((Xpos + current_y), (Ypos - current_x), DrawProp[ActiveLayer].TextColor);
-
-        LCD_DrawPixel((Xpos - current_y), (Ypos - current_x), DrawProp[ActiveLayer].TextColor);
-
-        LCD_DrawPixel((Xpos + current_x), (Ypos + current_y), DrawProp[ActiveLayer].TextColor);
-
-        LCD_DrawPixel((Xpos - current_x), (Ypos + current_y), DrawProp[ActiveLayer].TextColor);
-
-        LCD_DrawPixel((Xpos + current_y), (Ypos + current_x), DrawProp[ActiveLayer].TextColor);
-
-        LCD_DrawPixel((Xpos - current_y), (Ypos + current_x), DrawProp[ActiveLayer].TextColor);
-
-        if (decision < 0) {
-            decision += (current_x << 2) + 6;
-        } else {
-            decision += ((current_x - current_y) << 2) + 10;
-            current_y--;
-        }
-        current_x++;
+    e2 = err;
+    if (e2 <= x) {
+      err += ++x*2+1;
+      if (-y == x && e2 <= y) e2 = 0;
     }
+    if (e2 > y) err += ++y*2+1;
+  }
+  while (y <= 0);
 }
 
 /**
-  * @brief  »æÖÆÒ»ÌõÕÛÏß
-  * @param  Points: Ö¸ÏòµãÊı×éµÄÖ¸Õë
-  * @param  PointCount: µãÊı
-  * @retval ÎŞ
+  * @brief  ç»˜åˆ¶ä¸€ä¸ªç‚¹
+  * @param  Xpos:   Xè½´åæ ‡
+  * @param  Ypos:   Yè½´åæ ‡
+  * @param  RGB_Code: åƒç´ é¢œè‰²å€¼
+  * @retval æ— 
   */
-void LCD_DrawPolygon(pPoint Points, uint16_t PointCount) {
-    int16_t x = 0, y = 0;
+void LCD_DrawPixel(uint16_t Xpos, uint16_t Ypos, uint32_t RGB_Code)
+{
 
-    if (PointCount < 2) {
-        return;
-    }
+  if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888)
+  {
+    *(__IO uint32_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (4*(Ypos*LCD_GetXSize() + Xpos))) = RGB_Code;
+  }
+  else if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888)
+  {
+    *(__IO uint8_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (3*(Ypos*LCD_GetXSize() + Xpos))+2) = 0xFF&(RGB_Code>>16);
+		*(__IO uint8_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (3*(Ypos*LCD_GetXSize() + Xpos))+1) = 0xFF&(RGB_Code>>8);
+		*(__IO uint8_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (3*(Ypos*LCD_GetXSize() + Xpos))) = 0xFF&RGB_Code;
+  }
+  else if((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88))
+  {
+    *(__IO uint16_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (2*(Ypos*LCD_GetXSize() + Xpos))) = (uint16_t)RGB_Code;
+  }
+  else
+  {
+    *(__IO uint16_t*) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (2*(Ypos*LCD_GetXSize() + Xpos))) = (uint16_t)RGB_Code;
+  }
 
-    LCD_DrawLine(Points->X, Points->Y, (Points + PointCount - 1)->X, (Points + PointCount - 1)->Y);
-
-    while (--PointCount) {
-        x = Points->X;
-        y = Points->Y;
-        Points++;
-        LCD_DrawLine(x, y, Points->X, Points->Y);
-    }
 }
 
 /**
-  * @brief  »æÖÆÒ»¸öÍÖÔ²
-  * @param  Xpos:   XÖá×ø±ê
-  * @param  Ypos:   YÖá×ø±ê
-  * @param  XRadius: ÍÖÔ²XÖá°ë¾¶
-  * @param  YRadius: ÍÖÔ²YÖá°ë¾¶
-  * @retval ÎŞ
+  * @brief  ç»˜åˆ¶ä¸€å¹…ä»å†…éƒ¨flashåŠ è½½çš„ARGB888(32 bits per pixel)æ ¼å¼çš„å›¾ç‰‡
+  * @param  Xpos: Bmpåœ¨æ¶²æ™¶ä¸ŠX è½´åæ ‡
+  * @param  Ypos: Bmpåœ¨æ¶²æ™¶ä¸ŠY è½´åæ ‡
+  * @param  pbmp: æŒ‡é’ˆæŒ‡å‘å­˜åœ¨å†…éƒ¨flashçš„Bmpå›¾ç‰‡çš„é¦–åœ°å€
+  * @retval æ— 
   */
-void LCD_DrawEllipse(int Xpos, int Ypos, int XRadius, int YRadius) {
-    int x = 0, y = -YRadius, err = 2 - 2 * XRadius, e2;
-    float k = 0, rad1 = 0, rad2 = 0;
+void LCD_DrawBitmap(uint32_t Xpos, uint32_t Ypos, uint8_t *pbmp)
+{
+  uint32_t index = 0, width = 0, height = 0, bit_pixel = 0;
+  uint32_t address;
+  uint32_t input_color_mode = 0;
 
-    rad1 = XRadius;
-    rad2 = YRadius;
+  /* è·å–ä½å›¾æ•°æ®çš„åŸºåœ°å€ */
+  index = *(__IO uint16_t *) (pbmp + 10);
+  index |= (*(__IO uint16_t *) (pbmp + 12)) << 16;
 
-    k = (float) (rad2 / rad1);
+  /* è·å–ä½å›¾å®½åº¦ */
+  width = *(uint16_t *) (pbmp + 18);
+  width |= (*(uint16_t *) (pbmp + 20)) << 16;
 
-    do {
-        LCD_DrawPixel((Xpos - (uint16_t) (x / k)), (Ypos + y), DrawProp[ActiveLayer].TextColor);
-        LCD_DrawPixel((Xpos + (uint16_t) (x / k)), (Ypos + y), DrawProp[ActiveLayer].TextColor);
-        LCD_DrawPixel((Xpos + (uint16_t) (x / k)), (Ypos - y), DrawProp[ActiveLayer].TextColor);
-        LCD_DrawPixel((Xpos - (uint16_t) (x / k)), (Ypos - y), DrawProp[ActiveLayer].TextColor);
+  /* è·å–ä½å›¾é«˜åº¦ */
+  height = *(uint16_t *) (pbmp + 22);
+  height |= (*(uint16_t *) (pbmp + 24)) << 16;
 
-        e2 = err;
-        if (e2 <= x) {
-            err += ++x * 2 + 1;
-            if (-y == x && e2 <= y) e2 = 0;
-        }
-        if (e2 > y) err += ++y * 2 + 1;
-    } while (y <= 0);
+  /* è·å–åƒç´ ä¸ªæ•° */
+  bit_pixel = *(uint16_t *) (pbmp + 28);
+
+  /* è®¾å®šåœ°å€ */
+  address = Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (((LCD_GetXSize()*Ypos) + Xpos)*(4));
+
+  /*åˆ¤æ–­å±‚è¾“å…¥åƒç´ æ ¼å¼ */
+  if ((bit_pixel/8) == 4)
+  {
+    input_color_mode = DMA2D_INPUT_ARGB8888;
+  }
+  else if ((bit_pixel/8) == 2)
+  {
+    input_color_mode = DMA2D_INPUT_RGB565;
+  }
+  else
+  {
+    input_color_mode = DMA2D_INPUT_RGB888;
+  }
+
+  /* ç»•è¿‡ä½å›¾çš„å¸§å¤´ */
+  pbmp += (index + (width * (height - 1) * (bit_pixel/8)));
+
+  /* å°†å›¾ç‰‡è½¬æ¢ä¸º ARGB8888 åƒç´ æ ¼å¼ */
+  for(index=0; index < height; index++)
+  {
+    /* åƒç´ æ ¼å¼è½¬æ¢ */
+    LL_ConvertLineToARGB8888((uint32_t *)pbmp, (uint32_t *)address, width, input_color_mode);
+
+    /* é€’å¢æºå’Œç›®æ ‡ç¼“å†²åŒº */
+    address+=  (LCD_GetXSize()*4);
+    pbmp -= width*(bit_pixel/8);
+  }
 }
 
 /**
-  * @brief  »æÖÆÒ»¸öµã
-  * @param  Xpos:   XÖá×ø±ê
-  * @param  Ypos:   YÖá×ø±ê
-  * @param  RGB_Code: ÏñËØÑÕÉ«Öµ
-  * @retval ÎŞ
+  * @brief  å¡«å……ä¸€ä¸ªå®å¿ƒçŸ©å½¢
+  * @param  Xpos: Xåæ ‡å€¼
+  * @param  Ypos: Yåæ ‡å€¼
+  * @param  Width:  çŸ©å½¢å®½åº¦
+  * @param  Height: çŸ©å½¢é«˜åº¦
+  * @retval æ— 
   */
-void LCD_DrawPixel(uint16_t Xpos, uint16_t Ypos, uint32_t RGB_Code) {
-    if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888) {
-        *(__IO uint32_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (4 * (Ypos * LCD_GetXSize() + Xpos))) =
-                RGB_Code;
-    } else if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888) {
-        *(__IO uint8_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (3 * (Ypos * LCD_GetXSize() + Xpos)) + 2)
-                = 0xFF & (RGB_Code >> 16);
-        *(__IO uint8_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (3 * (Ypos * LCD_GetXSize() + Xpos)) + 1)
-                = 0xFF & (RGB_Code >> 8);
-        *(__IO uint8_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (3 * (Ypos * LCD_GetXSize() + Xpos))) =
-                0xFF & RGB_Code;
-    } else if ((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88)) {
-        *(__IO uint16_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (2 * (Ypos * LCD_GetXSize() + Xpos))) = (
-            uint16_t) RGB_Code;
-    } else {
-        *(__IO uint16_t *) (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (2 * (Ypos * LCD_GetXSize() + Xpos))) = (
-            uint16_t) RGB_Code;
-    }
+void LCD_FillRect(uint16_t Xpos, uint16_t Ypos, uint16_t Width, uint16_t Height)
+{
+  uint32_t  x_address = 0;
+
+  /* è®¾ç½®æ–‡å­—é¢œè‰² */
+  LCD_SetTextColor(DrawProp[ActiveLayer].TextColor);
+
+  /* è®¾ç½®çŸ©å½¢å¼€å§‹åœ°å€ */
+    if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888)
+  {
+    x_address = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 4*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  else if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888)
+  {
+    x_address = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 3*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  else if((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) || \
+          (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88))
+  {
+    x_address = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  else
+  {
+    x_address = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2*(LCD_GetXSize()*Ypos + Xpos);
+  }
+  /* å¡«å……çŸ©å½¢ */
+  LL_FillBuffer(ActiveLayer, (uint32_t *)x_address, Width, Height, (LCD_GetXSize() - Width), DrawProp[ActiveLayer].TextColor);
 }
 
 /**
-  * @brief  »æÖÆÒ»·ù´ÓÄÚ²¿flash¼ÓÔØµÄARGB888(32 bits per pixel)¸ñÊ½µÄÍ¼Æ¬
-  * @param  Xpos: BmpÔÚÒº¾§ÉÏX Öá×ø±ê
-  * @param  Ypos: BmpÔÚÒº¾§ÉÏY Öá×ø±ê
-  * @param  pbmp: Ö¸ÕëÖ¸Ïò´æÔÚÄÚ²¿flashµÄBmpÍ¼Æ¬µÄÊ×µØÖ·
-  * @retval ÎŞ
+  * @brief  å¡«å……ä¸€ä¸ªå®å¿ƒåœ†
+  * @param  Xpos: Xåæ ‡å€¼
+  * @param  Ypos: Yåæ ‡å€¼
+  * @param  Radius: åœ†çš„åŠå¾„
+  * @retval æ— 
   */
-void LCD_DrawBitmap(uint32_t Xpos, uint32_t Ypos, uint8_t *pbmp) {
-    uint32_t index = 0, width = 0, height = 0, bit_pixel = 0;
-    uint32_t address;
-    uint32_t input_color_mode = 0;
+void LCD_FillCircle(uint16_t Xpos, uint16_t Ypos, uint16_t Radius)
+{
+  int32_t   decision;    /* å†³ç­–å˜é‡ */
+  uint32_t  current_x;   /* å½“å‰xåæ ‡å€¼ */
+  uint32_t  current_y;   /* å½“å‰yåæ ‡å€¼ */
 
-    /* »ñÈ¡Î»Í¼Êı¾İµÄ»ùµØÖ· */
-    index = *(__IO uint16_t *) (pbmp + 10);
-    index |= (*(__IO uint16_t *) (pbmp + 12)) << 16;
+  decision = 3 - (Radius << 1);
 
-    /* »ñÈ¡Î»Í¼¿í¶È */
-    width = *(uint16_t *) (pbmp + 18);
-    width |= (*(uint16_t *) (pbmp + 20)) << 16;
+  current_x = 0;
+  current_y = Radius;
 
-    /* »ñÈ¡Î»Í¼¸ß¶È */
-    height = *(uint16_t *) (pbmp + 22);
-    height |= (*(uint16_t *) (pbmp + 24)) << 16;
+  LCD_SetTextColor(DrawProp[ActiveLayer].TextColor);
 
-    /* »ñÈ¡ÏñËØ¸öÊı */
-    bit_pixel = *(uint16_t *) (pbmp + 28);
-
-    /* Éè¶¨µØÖ· */
-    address = Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress + (((LCD_GetXSize() * Ypos) + Xpos) * (4));
-
-    /*ÅĞ¶Ï²ãÊäÈëÏñËØ¸ñÊ½ */
-    if ((bit_pixel / 8) == 4) {
-        input_color_mode = DMA2D_INPUT_ARGB8888;
-    } else if ((bit_pixel / 8) == 2) {
-        input_color_mode = DMA2D_INPUT_RGB565;
-    } else {
-        input_color_mode = DMA2D_INPUT_RGB888;
+  while (current_x <= current_y)
+  {
+    if(current_y > 0)
+    {
+      LCD_DrawHLine(Xpos - current_y, Ypos + current_x, 2*current_y);
+      LCD_DrawHLine(Xpos - current_y, Ypos - current_x, 2*current_y);
     }
 
-    /* ÈÆ¹ıÎ»Í¼µÄÖ¡Í· */
-    pbmp += (index + (width * (height - 1) * (bit_pixel / 8)));
-
-    /* ½«Í¼Æ¬×ª»»Îª ARGB8888 ÏñËØ¸ñÊ½ */
-    for (index = 0; index < height; index++) {
-        /* ÏñËØ¸ñÊ½×ª»» */
-        LL_ConvertLineToARGB8888((uint32_t *) pbmp, (uint32_t *) address, width, input_color_mode);
-
-        /* µİÔöÔ´ºÍÄ¿±ê»º³åÇø */
-        address += (LCD_GetXSize() * 4);
-        pbmp -= width * (bit_pixel / 8);
+    if(current_x > 0)
+    {
+      LCD_DrawHLine(Xpos - current_x, Ypos - current_y, 2*current_x);
+      LCD_DrawHLine(Xpos - current_x, Ypos + current_y, 2*current_x);
     }
+    if (decision < 0)
+    {
+      decision += (current_x << 2) + 6;
+    }
+    else
+    {
+      decision += ((current_x - current_y) << 2) + 10;
+      current_y--;
+    }
+    current_x++;
+  }
+
+  LCD_SetTextColor(DrawProp[ActiveLayer].TextColor);
+  LCD_DrawCircle(Xpos, Ypos, Radius);
 }
 
 /**
-  * @brief  Ìî³äÒ»¸öÊµĞÄ¾ØĞÎ
-  * @param  Xpos: X×ø±êÖµ
-  * @param  Ypos: Y×ø±êÖµ
-  * @param  Width:  ¾ØĞÎ¿í¶È
-  * @param  Height: ¾ØĞÎ¸ß¶È
-  * @retval ÎŞ
+  * @brief  ç»˜åˆ¶å¤šè¾¹å½¢
+  * @param  Points: æŒ‡å‘ç‚¹æ•°ç»„çš„æŒ‡é’ˆ
+  * @param  PointCount: ç‚¹æ•°
+  * @retval æ— 
   */
-void LCD_FillRect(uint16_t Xpos, uint16_t Ypos, uint16_t Width, uint16_t Height) {
-    uint32_t x_address = 0;
+void LCD_FillPolygon(pPoint Points, uint16_t PointCount)
+{
+  int16_t X = 0, Y = 0, X2 = 0, Y2 = 0, X_center = 0, Y_center = 0, X_first = 0, Y_first = 0, pixelX = 0, pixelY = 0, counter = 0;
+  uint16_t  image_left = 0, image_right = 0, image_top = 0, image_bottom = 0;
 
-    /* ÉèÖÃÎÄ×ÖÑÕÉ« */
-    LCD_SetTextColor(DrawProp[ActiveLayer].TextColor);
+  image_left = image_right = Points->X;
+  image_top= image_bottom = Points->Y;
 
-    /* ÉèÖÃ¾ØĞÎ¿ªÊ¼µØÖ· */
-    if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888) {
-        x_address = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 4 * (LCD_GetXSize() * Ypos + Xpos);
-    } else if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888) {
-        x_address = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 3 * (LCD_GetXSize() * Ypos + Xpos);
-    } else if ((Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) ||
-               (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_AL88)) {
-        x_address = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2 * (LCD_GetXSize() * Ypos + Xpos);
-    } else {
-        x_address = (Ltdc_Handler.LayerCfg[ActiveLayer].FBStartAdress) + 2 * (LCD_GetXSize() * Ypos + Xpos);
+  for(counter = 1; counter < PointCount; counter++)
+  {
+    pixelX = POLY_X(counter);
+    if(pixelX < image_left)
+    {
+      image_left = pixelX;
     }
-    /* Ìî³ä¾ØĞÎ */
-    LL_FillBuffer(ActiveLayer, (uint32_t *) x_address, Width, Height, (LCD_GetXSize() - Width),
-                  DrawProp[ActiveLayer].TextColor);
+    if(pixelX > image_right)
+    {
+      image_right = pixelX;
+    }
+
+    pixelY = POLY_Y(counter);
+    if(pixelY < image_top)
+    {
+      image_top = pixelY;
+    }
+    if(pixelY > image_bottom)
+    {
+      image_bottom = pixelY;
+    }
+  }
+
+  if(PointCount < 2)
+  {
+    return;
+  }
+
+  X_center = (image_left + image_right)/2;
+  Y_center = (image_bottom + image_top)/2;
+
+  X_first = Points->X;
+  Y_first = Points->Y;
+
+  while(--PointCount)
+  {
+    X = Points->X;
+    Y = Points->Y;
+    Points++;
+    X2 = Points->X;
+    Y2 = Points->Y;
+
+    FillTriangle(X, X2, X_center, Y, Y2, Y_center);
+    FillTriangle(X, X_center, X2, Y, Y_center, Y2);
+    FillTriangle(X_center, X2, X, Y_center, Y2, Y);
+  }
+
+  FillTriangle(X_first, X2, X_center, Y_first, Y2, Y_center);
+  FillTriangle(X_first, X_center, X2, Y_first, Y_center, Y2);
+  FillTriangle(X_center, X2, X_first, Y_center, Y2, Y_first);
 }
 
 /**
-  * @brief  Ìî³äÒ»¸öÊµĞÄÔ²
-  * @param  Xpos: X×ø±êÖµ
-  * @param  Ypos: Y×ø±êÖµ
-  * @param  Radius: Ô²µÄ°ë¾¶
-  * @retval ÎŞ
+  * @brief  å¡«å……ä¸€ä¸ªå®å¿ƒæ¤­åœ†
+  * @param  Xpos:   Xè½´åæ ‡
+  * @param  Ypos:   Yè½´åæ ‡
+  * @param  XRadius: æ¤­åœ†Xè½´åŠå¾„
+  * @param  YRadius: æ¤­åœ†Yè½´åŠå¾„
+  * @retval æ— 
   */
-void LCD_FillCircle(uint16_t Xpos, uint16_t Ypos, uint16_t Radius) {
-    int32_t decision; /* ¾ö²ß±äÁ¿ */
-    uint32_t current_x; /* µ±Ç°x×ø±êÖµ */
-    uint32_t current_y; /* µ±Ç°y×ø±êÖµ */
+void LCD_FillEllipse(int Xpos, int Ypos, int XRadius, int YRadius)
+{
+  int x = 0, y = -YRadius, err = 2-2*XRadius, e2;
+  float k = 0, rad1 = 0, rad2 = 0;
 
-    decision = 3 - (Radius << 1);
+  rad1 = XRadius;
+  rad2 = YRadius;
 
-    current_x = 0;
-    current_y = Radius;
+  k = (float)(rad2/rad1);
 
-    LCD_SetTextColor(DrawProp[ActiveLayer].TextColor);
+  do
+  {
+    LCD_DrawHLine((Xpos-(uint16_t)(x/k)), (Ypos+y), (2*(uint16_t)(x/k) + 1));
+    LCD_DrawHLine((Xpos-(uint16_t)(x/k)), (Ypos-y), (2*(uint16_t)(x/k) + 1));
 
-    while (current_x <= current_y) {
-        if (current_y > 0) {
-            LCD_DrawHLine(Xpos - current_y, Ypos + current_x, 2 * current_y);
-            LCD_DrawHLine(Xpos - current_y, Ypos - current_x, 2 * current_y);
-        }
-
-        if (current_x > 0) {
-            LCD_DrawHLine(Xpos - current_x, Ypos - current_y, 2 * current_x);
-            LCD_DrawHLine(Xpos - current_x, Ypos + current_y, 2 * current_x);
-        }
-        if (decision < 0) {
-            decision += (current_x << 2) + 6;
-        } else {
-            decision += ((current_x - current_y) << 2) + 10;
-            current_y--;
-        }
-        current_x++;
+    e2 = err;
+    if (e2 <= x)
+    {
+      err += ++x*2+1;
+      if (-y == x && e2 <= y) e2 = 0;
     }
-
-    LCD_SetTextColor(DrawProp[ActiveLayer].TextColor);
-    LCD_DrawCircle(Xpos, Ypos, Radius);
+    if (e2 > y) err += ++y*2+1;
+  }
+  while (y <= 0);
 }
 
 /**
-  * @brief  »æÖÆ¶à±ßĞÎ
-  * @param  Points: Ö¸ÏòµãÊı×éµÄÖ¸Õë
-  * @param  PointCount: µãÊı
-  * @retval ÎŞ
+  * @brief  ä½¿èƒ½æ˜¾ç¤º
+  * @retval æ— 
   */
-void LCD_FillPolygon(pPoint Points, uint16_t PointCount) {
-    int16_t X = 0, Y = 0, X2 = 0, Y2 = 0, X_center = 0, Y_center = 0, X_first = 0, Y_first = 0, pixelX = 0, pixelY = 0,
-            counter = 0;
-    uint16_t image_left = 0, image_right = 0, image_top = 0, image_bottom = 0;
-
-    image_left = image_right = Points->X;
-    image_top = image_bottom = Points->Y;
-
-    for (counter = 1; counter < PointCount; counter++) {
-        pixelX = POLY_X(counter);
-        if (pixelX < image_left) {
-            image_left = pixelX;
-        }
-        if (pixelX > image_right) {
-            image_right = pixelX;
-        }
-
-        pixelY = POLY_Y(counter);
-        if (pixelY < image_top) {
-            image_top = pixelY;
-        }
-        if (pixelY > image_bottom) {
-            image_bottom = pixelY;
-        }
-    }
-
-    if (PointCount < 2) {
-        return;
-    }
-
-    X_center = (image_left + image_right) / 2;
-    Y_center = (image_bottom + image_top) / 2;
-
-    X_first = Points->X;
-    Y_first = Points->Y;
-
-    while (--PointCount) {
-        X = Points->X;
-        Y = Points->Y;
-        Points++;
-        X2 = Points->X;
-        Y2 = Points->Y;
-
-        FillTriangle(X, X2, X_center, Y, Y2, Y_center);
-        FillTriangle(X, X_center, X2, Y, Y_center, Y2);
-        FillTriangle(X_center, X2, X, Y_center, Y2, Y);
-    }
-
-    FillTriangle(X_first, X2, X_center, Y_first, Y2, Y_center);
-    FillTriangle(X_first, X_center, X2, Y_first, Y_center, Y2);
-    FillTriangle(X_center, X2, X_first, Y_center, Y2, Y_first);
+void LCD_DisplayOn(void)
+{
+  /* å¼€æ˜¾ç¤º */
+  __HAL_LTDC_ENABLE(&Ltdc_Handler);
+//  HAL_GPIO_WritePin(LTDC_DISP_GPIO_PORT, LTDC_DISP_GPIO_PIN, GPIO_PIN_SET);/* LCD_DISPä½¿èƒ½*/
+  HAL_GPIO_WritePin(LTDC_BL_GPIO_PORT, LTDC_BL_GPIO_PIN, GPIO_PIN_SET);  /* å¼€èƒŒå…‰*/
 }
 
 /**
-  * @brief  Ìî³äÒ»¸öÊµĞÄÍÖÔ²
-  * @param  Xpos:   XÖá×ø±ê
-  * @param  Ypos:   YÖá×ø±ê
-  * @param  XRadius: ÍÖÔ²XÖá°ë¾¶
-  * @param  YRadius: ÍÖÔ²YÖá°ë¾¶
-  * @retval ÎŞ
+  * @brief  ç¦èƒ½æ˜¾ç¤º
+  * @retval æ— 
   */
-void LCD_FillEllipse(int Xpos, int Ypos, int XRadius, int YRadius) {
-    int x = 0, y = -YRadius, err = 2 - 2 * XRadius, e2;
-    float k = 0, rad1 = 0, rad2 = 0;
-
-    rad1 = XRadius;
-    rad2 = YRadius;
-
-    k = (float) (rad2 / rad1);
-
-    do {
-        LCD_DrawHLine((Xpos - (uint16_t) (x / k)), (Ypos + y), (2 * (uint16_t) (x / k) + 1));
-        LCD_DrawHLine((Xpos - (uint16_t) (x / k)), (Ypos - y), (2 * (uint16_t) (x / k) + 1));
-
-        e2 = err;
-        if (e2 <= x) {
-            err += ++x * 2 + 1;
-            if (-y == x && e2 <= y) e2 = 0;
-        }
-        if (e2 > y) err += ++y * 2 + 1;
-    } while (y <= 0);
-}
-
-/**
-  * @brief  Ê¹ÄÜÏÔÊ¾
-  * @retval ÎŞ
-  */
-void LCD_DisplayOn(void) {
-    /* ¿ªÏÔÊ¾ */
-    __HAL_LTDC_ENABLE(&Ltdc_Handler);
-    //  HAL_GPIO_WritePin(LTDC_DISP_GPIO_PORT, LTDC_DISP_GPIO_PIN, GPIO_PIN_SET);/* LCD_DISPÊ¹ÄÜ*/
-    HAL_GPIO_WritePin(LTDC_BL_GPIO_PORT, LTDC_BL_GPIO_PIN, GPIO_PIN_SET); /* ¿ª±³¹â*/
-}
-
-/**
-  * @brief  ½ûÄÜÏÔÊ¾
-  * @retval ÎŞ
-  */
-void LCD_DisplayOff(void) {
-    /* ¹ØÏÔÊ¾ */
-    __HAL_LTDC_DISABLE(&Ltdc_Handler);
-    //  HAL_GPIO_WritePin(LTDC_DISP_GPIO_PORT, LTDC_DISP_GPIO_PIN, GPIO_PIN_RESET); /* LCD_DISP½ûÄÜ*/
-    HAL_GPIO_WritePin(LTDC_BL_GPIO_PORT, LTDC_BL_GPIO_PIN, GPIO_PIN_RESET); /*¹Ø±³¹â*/
+void LCD_DisplayOff(void)
+{
+  /* å…³æ˜¾ç¤º */
+  __HAL_LTDC_DISABLE(&Ltdc_Handler);
+//  HAL_GPIO_WritePin(LTDC_DISP_GPIO_PORT, LTDC_DISP_GPIO_PIN, GPIO_PIN_RESET); /* LCD_DISPç¦èƒ½*/
+  HAL_GPIO_WritePin(LTDC_BL_GPIO_PORT, LTDC_BL_GPIO_PIN, GPIO_PIN_RESET);/*å…³èƒŒå…‰*/
 }
 
 
 /*******************************************************************************
-                            ¾Ö²¿º¯Êı
+                            å±€éƒ¨å‡½æ•°
 *******************************************************************************/
 
 /**
-  * @brief  ÏÔÊ¾Ò»¸ö×Ö·û
-  * @param  Xpos: ÏÔÊ¾×Ö·ûµÄĞĞÎ»ÖÃ
-  * @param  Ypos: ÁĞÆğÊ¼Î»ÖÃ
-  * @param  c: Ö¸Ïò×ÖÌåÊı¾İµÄÖ¸Õë
-  * @retval ÎŞ
+  * @brief  æ˜¾ç¤ºä¸€ä¸ªå­—ç¬¦
+  * @param  Xpos: æ˜¾ç¤ºå­—ç¬¦çš„è¡Œä½ç½®
+  * @param  Ypos: åˆ—èµ·å§‹ä½ç½®
+  * @param  c: æŒ‡å‘å­—ä½“æ•°æ®çš„æŒ‡é’ˆ
+  * @retval æ— 
   */
-static void DrawChar(uint16_t Xpos, uint16_t Ypos, const uint8_t *c) {
-    uint32_t i = 0, j = 0;
-    uint16_t height, width;
-    uint8_t offset;
-    uint8_t *pchar;
-    uint32_t line;
+static void DrawChar(uint16_t Xpos, uint16_t Ypos, const uint8_t *c)
+{
+  uint32_t i = 0, j = 0;
+  uint16_t height, width;
+  uint8_t  offset;
+  uint8_t  *pchar;
+  uint32_t line;
 
-    height = DrawProp[ActiveLayer].pFont->Height; //»ñÈ¡ÕıÔÚÊ¹ÓÃ×ÖÌå¸ß¶È
-    width = DrawProp[ActiveLayer].pFont->Width; //»ñÈ¡ÕıÔÚÊ¹ÓÃ×ÖÌå¿í¶È
+  height = DrawProp[ActiveLayer].pFont->Height;//è·å–æ­£åœ¨ä½¿ç”¨å­—ä½“é«˜åº¦
+  width  = DrawProp[ActiveLayer].pFont->Width; //è·å–æ­£åœ¨ä½¿ç”¨å­—ä½“å®½åº¦
 
-    offset = 8 * ((width + 7) / 8) - width; //¼ÆËã×Ö·ûµÄÃ¿Ò»ĞĞÏñËØµÄÆ«ÒÆÖµ£¬Êµ¼Ê´æ´¢´óĞ¡-×ÖÌå¿í¶È
+  offset =  8 *((width + 7)/8) -  width ;//è®¡ç®—å­—ç¬¦çš„æ¯ä¸€è¡Œåƒç´ çš„åç§»å€¼ï¼Œå®é™…å­˜å‚¨å¤§å°-å­—ä½“å®½åº¦
 
-    for (i = 0; i < height; i++) //±éÀú×ÖÌå¸ß¶È»æµã
+  for(i = 0; i < height; i++)//éå†å­—ä½“é«˜åº¦ç»˜ç‚¹
+  {
+    pchar = ((uint8_t *)c + (width + 7)/8 * i);//è®¡ç®—å­—ç¬¦çš„æ¯ä¸€è¡Œåƒç´ çš„åç§»åœ°å€
+
+    switch(((width + 7)/8))//æ ¹æ®å­—ä½“å®½åº¦æ¥æå–ä¸åŒå­—ä½“çš„å®é™…åƒç´ å€¼
     {
-        pchar = ((uint8_t *) c + (width + 7) / 8 * i); //¼ÆËã×Ö·ûµÄÃ¿Ò»ĞĞÏñËØµÄÆ«ÒÆµØÖ·
 
-        switch (((width + 7) / 8)) //¸ù¾İ×ÖÌå¿í¶ÈÀ´ÌáÈ¡²»Í¬×ÖÌåµÄÊµ¼ÊÏñËØÖµ
-        {
-            case 1:
-                line = pchar[0]; //ÌáÈ¡×ÖÌå¿í¶ÈĞ¡ÓÚ8µÄ×Ö·ûµÄÏñËØÖµ
-                break;
+    case 1:
+      line =  pchar[0];      //æå–å­—ä½“å®½åº¦å°äº8çš„å­—ç¬¦çš„åƒç´ å€¼
+      break;
 
-            case 2:
-                line = (pchar[0] << 8) | pchar[1]; //ÌáÈ¡×ÖÌå¿í¶È´óÓÚ8Ğ¡ÓÚ16µÄ×Ö·ûµÄÏñËØÖµ
-                break;
+    case 2:
+      line =  (pchar[0]<< 8) | pchar[1]; //æå–å­—ä½“å®½åº¦å¤§äº8å°äº16çš„å­—ç¬¦çš„åƒç´ å€¼
+      break;
 
-            case 3:
-            default:
-                line = (pchar[0] << 16) | (pchar[1] << 8) | pchar[2]; //ÌáÈ¡×ÖÌå¿í¶È´óÓÚ16Ğ¡ÓÚ24µÄ×Ö·ûµÄÏñËØÖµ
-                break;
-        }
-
-        for (j = 0; j < width; j++) //±éÀú×ÖÌå¿í¶È»æµã
-        {
-            if (line & (1 << (width - j + offset - 1))) //¸ù¾İÃ¿Ò»ĞĞµÄÏñËØÖµ¼°Æ«ÒÆÎ»ÖÃ°´ÕÕµ±Ç°×ÖÌåÑÕÉ«½øĞĞ»æµã
-            {
-                LCD_DrawPixel((Xpos + j), Ypos, DrawProp[ActiveLayer].TextColor);
-            } else //Èç¹ûÕâÒ»ĞĞÃ»ÓĞ×ÖÌåÏñËØÔò°´ÕÕ±³¾°ÑÕÉ«»æµã
-            {
-                LCD_DrawPixel((Xpos + j), Ypos, DrawProp[ActiveLayer].BackColor);
-            }
-        }
-        Ypos++;
+    case 3:
+    default:
+      line =  (pchar[0]<< 16) | (pchar[1]<< 8) | pchar[2]; //æå–å­—ä½“å®½åº¦å¤§äº16å°äº24çš„å­—ç¬¦çš„åƒç´ å€¼
+      break;
     }
+
+    for (j = 0; j < width; j++)//éå†å­—ä½“å®½åº¦ç»˜ç‚¹
+    {
+      if(line & (1 << (width- j + offset- 1))) //æ ¹æ®æ¯ä¸€è¡Œçš„åƒç´ å€¼åŠåç§»ä½ç½®æŒ‰ç…§å½“å‰å­—ä½“é¢œè‰²è¿›è¡Œç»˜ç‚¹
+      {
+        LCD_DrawPixel((Xpos + j), Ypos, DrawProp[ActiveLayer].TextColor);
+      }
+      else//å¦‚æœè¿™ä¸€è¡Œæ²¡æœ‰å­—ä½“åƒç´ åˆ™æŒ‰ç…§èƒŒæ™¯é¢œè‰²ç»˜ç‚¹
+      {
+        LCD_DrawPixel((Xpos + j), Ypos, DrawProp[ActiveLayer].BackColor);
+      }
+    }
+    Ypos++;
+  }
 }
 
 /**
-  * @brief  Ìî³äÈı½ÇĞÎ£¨»ùÓÚÈıµã£©
-  * @param  x1: µÚÒ»µãµÄX×ø±êÖµ
-  * @param  y1: µÚÒ»µãµÄY×ø±êÖµ
-  * @param  x2: µÚ¶şµãµÄX×ø±êÖµ
-  * @param  y2: µÚ¶şµãµÄY×ø±êÖµ
-  * @param  x3: µÚÈıµãµÄX×ø±êÖµ
-  * @param  y3: µÚÈıµãµÄY×ø±êÖµ
-  * @retval ÎŞ
+  * @brief  å¡«å……ä¸‰è§’å½¢ï¼ˆåŸºäºä¸‰ç‚¹ï¼‰
+  * @param  x1: ç¬¬ä¸€ç‚¹çš„Xåæ ‡å€¼
+  * @param  y1: ç¬¬ä¸€ç‚¹çš„Yåæ ‡å€¼
+  * @param  x2: ç¬¬äºŒç‚¹çš„Xåæ ‡å€¼
+  * @param  y2: ç¬¬äºŒç‚¹çš„Yåæ ‡å€¼
+  * @param  x3: ç¬¬ä¸‰ç‚¹çš„Xåæ ‡å€¼
+  * @param  y3: ç¬¬ä¸‰ç‚¹çš„Yåæ ‡å€¼
+  * @retval æ— 
   */
-static void FillTriangle(uint16_t x1, uint16_t x2, uint16_t x3, uint16_t y1, uint16_t y2, uint16_t y3) {
-    int16_t deltax = 0, deltay = 0, x = 0, y = 0, xinc1 = 0, xinc2 = 0,
-            yinc1 = 0, yinc2 = 0, den = 0, num = 0, num_add = 0, num_pixels = 0,
-            curpixel = 0;
+static void FillTriangle(uint16_t x1, uint16_t x2, uint16_t x3, uint16_t y1, uint16_t y2, uint16_t y3)
+{
+  int16_t deltax = 0, deltay = 0, x = 0, y = 0, xinc1 = 0, xinc2 = 0,
+  yinc1 = 0, yinc2 = 0, den = 0, num = 0, num_add = 0, num_pixels = 0,
+  curpixel = 0;
 
-    deltax = ABS(x2 - x1); /* ÇóxÖáµÄ¾ø¶ÔÖµ */
-    deltay = ABS(y2 - y1); /* ÇóyÖáµÄ¾ø¶ÔÖµ */
-    x = x1; /* µÚÒ»¸öÏñËØµÄx×ø±êÆğÊ¼Öµ */
-    y = y1; /* µÚÒ»¸öÏñËØµÄy×ø±êÆğÊ¼Öµ */
+  deltax = ABS(x2 - x1);        /* æ±‚xè½´çš„ç»å¯¹å€¼ */
+  deltay = ABS(y2 - y1);        /* æ±‚yè½´çš„ç»å¯¹å€¼ */
+  x = x1;                       /* ç¬¬ä¸€ä¸ªåƒç´ çš„xåæ ‡èµ·å§‹å€¼ */
+  y = y1;                       /* ç¬¬ä¸€ä¸ªåƒç´ çš„yåæ ‡èµ·å§‹å€¼ */
 
-    if (x2 >= x1) /* x×ø±êÖµÎªµİÔö*/
+  if (x2 >= x1)                 /* xåæ ‡å€¼ä¸ºé€’å¢*/
+  {
+    xinc1 = 1;
+    xinc2 = 1;
+  }
+  else                          /* xåæ ‡å€¼ä¸ºé€’å‡ */
+  {
+    xinc1 = -1;
+    xinc2 = -1;
+  }
+
+  if (y2 >= y1)                 /* yåæ ‡å€¼ä¸ºé€’å¢*/
+  {
+    yinc1 = 1;
+    yinc2 = 1;
+  }
+  else                          /* yåæ ‡å€¼ä¸ºé€’å‡ */
+  {
+    yinc1 = -1;
+    yinc2 = -1;
+  }
+
+  if (deltax >= deltay)         /* æ¯ä¸ª y åæ ‡å€¼è‡³å°‘æœ‰ä¸€ä¸ªxåæ ‡å€¼*/
+  {
+    xinc1 = 0;                  /* å½“åˆ†å­å¤§äºæˆ–ç­‰äºåˆ†æ¯æ—¶ä¸è¦æ”¹å˜ x */
+    yinc2 = 0;                  /* ä¸è¦ä¸ºæ¯æ¬¡è¿­ä»£æ›´æ”¹ y */
+    den = deltax;
+    num = deltax / 2;
+    num_add = deltay;
+    num_pixels = deltax;         /* xæ¯”yå¤šçš„å€¼ */
+  }
+  else                          /* æ¯ä¸ª x åæ ‡å€¼è‡³å°‘æœ‰ä¸€ä¸ªyåæ ‡å€¼ */
+  {
+    xinc2 = 0;                  /* ä¸è¦ä¸ºæ¯æ¬¡è¿­ä»£æ›´æ”¹ x */
+    yinc1 = 0;                  /* å½“åˆ†å­å¤§äºæˆ–ç­‰äºåˆ†æ¯æ—¶ä¸è¦æ”¹å˜ y */
+    den = deltay;
+    num = deltay / 2;
+    num_add = deltax;
+    num_pixels = deltay;         /* yæ¯”xå¤šçš„å€¼ */
+  }
+
+  for (curpixel = 0; curpixel <= num_pixels; curpixel++)
+  {
+    LCD_DrawLine(x, y, x3, y3);
+
+    num += num_add;              /* åœ¨åˆ†æ•°çš„åŸºç¡€ä¸Šå¢åŠ åˆ†å­ */
+    if (num >= den)             /* åˆ¤æ–­åˆ†å­æ˜¯å¦å¤§äºæˆ–ç­‰äºåˆ†æ¯ */
     {
-        xinc1 = 1;
-        xinc2 = 1;
-    } else /* x×ø±êÖµÎªµİ¼õ */
-    {
-        xinc1 = -1;
-        xinc2 = -1;
+      num -= den;               /* è®¡ç®—æ–°çš„åˆ†å­å€¼ */
+      x += xinc1;               /* xå€¼é€’å¢ */
+      y += yinc1;               /* yå€¼é€’å¢ */
     }
-
-    if (y2 >= y1) /* y×ø±êÖµÎªµİÔö*/
-    {
-        yinc1 = 1;
-        yinc2 = 1;
-    } else /* y×ø±êÖµÎªµİ¼õ */
-    {
-        yinc1 = -1;
-        yinc2 = -1;
-    }
-
-    if (deltax >= deltay) /* Ã¿¸ö y ×ø±êÖµÖÁÉÙÓĞÒ»¸öx×ø±êÖµ*/
-    {
-        xinc1 = 0; /* µ±·Ö×Ó´óÓÚ»òµÈÓÚ·ÖÄ¸Ê±²»Òª¸Ä±ä x */
-        yinc2 = 0; /* ²»ÒªÎªÃ¿´Îµü´ú¸ü¸Ä y */
-        den = deltax;
-        num = deltax / 2;
-        num_add = deltay;
-        num_pixels = deltax; /* x±Èy¶àµÄÖµ */
-    } else /* Ã¿¸ö x ×ø±êÖµÖÁÉÙÓĞÒ»¸öy×ø±êÖµ */
-    {
-        xinc2 = 0; /* ²»ÒªÎªÃ¿´Îµü´ú¸ü¸Ä x */
-        yinc1 = 0; /* µ±·Ö×Ó´óÓÚ»òµÈÓÚ·ÖÄ¸Ê±²»Òª¸Ä±ä y */
-        den = deltay;
-        num = deltay / 2;
-        num_add = deltax;
-        num_pixels = deltay; /* y±Èx¶àµÄÖµ */
-    }
-
-    for (curpixel = 0; curpixel <= num_pixels; curpixel++) {
-        LCD_DrawLine(x, y, x3, y3);
-
-        num += num_add; /* ÔÚ·ÖÊıµÄ»ù´¡ÉÏÔö¼Ó·Ö×Ó */
-        if (num >= den) /* ÅĞ¶Ï·Ö×ÓÊÇ·ñ´óÓÚ»òµÈÓÚ·ÖÄ¸ */
-        {
-            num -= den; /* ¼ÆËãĞÂµÄ·Ö×ÓÖµ */
-            x += xinc1; /* xÖµµİÔö */
-            y += yinc1; /* yÖµµİÔö */
-        }
-        x += xinc2; /* xÖµµİÔö */
-        y += yinc2; /* yÖµµİÔö */
-    }
+    x += xinc2;                 /* xå€¼é€’å¢ */
+    y += yinc2;                 /* yå€¼é€’å¢ */
+  }
 }
 
 /**
-  * @brief  Ìî³äÒ»¸ö»º³åÇø
-  * @param  LayerIndex: µ±Ç°²ã
-  * @param  pDst: Ö¸ÏòÄ¿±ê»º³åÇøÖ¸Õë
-  * @param  xSize: »º³åÇø¿í¶È
-  * @param  ySize: »º³åÇø¸ß¶È
-  * @param  OffLine: Æ«ÒÆÁ¿
-  * @param  ColorIndex: µ±Ç°ÑÕÉ«
+  * @brief  å¡«å……ä¸€ä¸ªç¼“å†²åŒº
+  * @param  LayerIndex: å½“å‰å±‚
+  * @param  pDst: æŒ‡å‘ç›®æ ‡ç¼“å†²åŒºæŒ‡é’ˆ
+  * @param  xSize: ç¼“å†²åŒºå®½åº¦
+  * @param  ySize: ç¼“å†²åŒºé«˜åº¦
+  * @param  OffLine: åç§»é‡
+  * @param  ColorIndex: å½“å‰é¢œè‰²
   * @retval None
   */
-static void LL_FillBuffer(uint32_t LayerIndex, void *pDst, uint32_t xSize, uint32_t ySize, uint32_t OffLine,
-                          uint32_t ColorIndex) {
-    Dma2d_Handler.Init.Mode = DMA2D_R2M;
-    if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565) {
-        Dma2d_Handler.Init.ColorMode = DMA2D_OUTPUT_RGB565;
-    } else if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888) {
-        Dma2d_Handler.Init.ColorMode = DMA2D_OUTPUT_ARGB8888;
-    } else if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888) {
-        Dma2d_Handler.Init.ColorMode = DMA2D_OUTPUT_RGB888;
-    } else if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB1555) {
-        Dma2d_Handler.Init.ColorMode = DMA2D_OUTPUT_ARGB1555;
-    } else if (Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444) {
-        Dma2d_Handler.Init.ColorMode = DMA2D_OUTPUT_ARGB4444;
-    }
-    Dma2d_Handler.Init.OutputOffset = OffLine;
+static void LL_FillBuffer(uint32_t LayerIndex, void *pDst, uint32_t xSize, uint32_t ySize, uint32_t OffLine, uint32_t ColorIndex)
+{
 
-    Dma2d_Handler.Instance = DMA2D;
+  Dma2d_Handler.Init.Mode         = DMA2D_R2M;
+  if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB565)
+  {
+    Dma2d_Handler.Init.ColorMode    = DMA2D_OUTPUT_RGB565;
+  }
+  else if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB8888)
+  {
+    Dma2d_Handler.Init.ColorMode    = DMA2D_OUTPUT_ARGB8888;
+  }
+  else if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_RGB888)
+  {
+    Dma2d_Handler.Init.ColorMode    = DMA2D_OUTPUT_RGB888;
+  }
+  else if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB1555)
+  {
+    Dma2d_Handler.Init.ColorMode    = DMA2D_OUTPUT_ARGB1555;
+  }
+  else if(Ltdc_Handler.LayerCfg[ActiveLayer].PixelFormat == LTDC_PIXEL_FORMAT_ARGB4444)
+  {
+    Dma2d_Handler.Init.ColorMode    = DMA2D_OUTPUT_ARGB4444;
+  }
+  Dma2d_Handler.Init.OutputOffset = OffLine;
 
-    /* DMA2D ³õÊ¼»¯ */
-    if (HAL_DMA2D_Init(&Dma2d_Handler) == HAL_OK) {
-        if (HAL_DMA2D_ConfigLayer(&Dma2d_Handler, LayerIndex) == HAL_OK) {
-            if (HAL_DMA2D_Start(&Dma2d_Handler, ColorIndex, (uint32_t) pDst, xSize, ySize) == HAL_OK) {
-                /* DMAÂÖÑ¯´«Êä */
-                HAL_DMA2D_PollForTransfer(&Dma2d_Handler, 10);
-            }
-        }
+  Dma2d_Handler.Instance = DMA2D;
+
+  /* DMA2D åˆå§‹åŒ– */
+  if(HAL_DMA2D_Init(&Dma2d_Handler) == HAL_OK)
+  {
+    if(HAL_DMA2D_ConfigLayer(&Dma2d_Handler, LayerIndex) == HAL_OK)
+    {
+      if (HAL_DMA2D_Start(&Dma2d_Handler, ColorIndex, (uint32_t)pDst, xSize, ySize) == HAL_OK)
+      {
+        /* DMAè½®è¯¢ä¼ è¾“ */
+        HAL_DMA2D_PollForTransfer(&Dma2d_Handler, 10);
+      }
     }
+  }
 }
 
 /**
-  * @brief  ×ª»»Ò»ĞĞÎªARGB8888ÏñËØ¸ñÊ½
-  * @param  pSrc: Ö¸ÏòÔ´»º³åÇøµÄÖ¸Õë
-  * @param  pDst: Êä³öÑÕÉ«
-  * @param  xSize: »º³åÇø¿í¶È
-  * @param  ColorMode: ÊäÈëÑÕÉ«Ä£Ê½
-  * @retval ÎŞ
+  * @brief  è½¬æ¢ä¸€è¡Œä¸ºARGB8888åƒç´ æ ¼å¼
+  * @param  pSrc: æŒ‡å‘æºç¼“å†²åŒºçš„æŒ‡é’ˆ
+  * @param  pDst: è¾“å‡ºé¢œè‰²
+  * @param  xSize: ç¼“å†²åŒºå®½åº¦
+  * @param  ColorMode: è¾“å…¥é¢œè‰²æ¨¡å¼
+  * @retval æ— 
   */
-static void LL_ConvertLineToARGB8888(void *pSrc, void *pDst, uint32_t xSize, uint32_t ColorMode) {
-    /* ÅäÖÃDMA2DÄ£Ê½,ÑÕÉ«Ä£Ê½ºÍÊä³öÆ«ÒÆ */
-    Dma2d_Handler.Init.Mode = DMA2D_M2M_PFC;
-    Dma2d_Handler.Init.ColorMode = DMA2D_OUTPUT_ARGB8888;
-    Dma2d_Handler.Init.OutputOffset = 0;
+static void LL_ConvertLineToARGB8888(void *pSrc, void *pDst, uint32_t xSize, uint32_t ColorMode)
+{
+  /* é…ç½®DMA2Dæ¨¡å¼,é¢œè‰²æ¨¡å¼å’Œè¾“å‡ºåç§» */
+  Dma2d_Handler.Init.Mode         = DMA2D_M2M_PFC;
+  Dma2d_Handler.Init.ColorMode    = DMA2D_OUTPUT_ARGB8888;
+  Dma2d_Handler.Init.OutputOffset = 0;
 
-    /* Foreground Configuration */
-    Dma2d_Handler.LayerCfg[1].AlphaMode = DMA2D_NO_MODIF_ALPHA;
-    Dma2d_Handler.LayerCfg[1].InputAlpha = 0xFF;
-    Dma2d_Handler.LayerCfg[1].InputColorMode = ColorMode;
-    Dma2d_Handler.LayerCfg[1].InputOffset = 0;
+  /* Foreground Configuration */
+  Dma2d_Handler.LayerCfg[1].AlphaMode = DMA2D_NO_MODIF_ALPHA;
+  Dma2d_Handler.LayerCfg[1].InputAlpha = 0xFF;
+  Dma2d_Handler.LayerCfg[1].InputColorMode = ColorMode;
+  Dma2d_Handler.LayerCfg[1].InputOffset = 0;
 
-    Dma2d_Handler.Instance = DMA2D;
+  Dma2d_Handler.Instance = DMA2D;
 
-    /* DMA2D ³õÊ¼»¯ */
-    if (HAL_DMA2D_Init(&Dma2d_Handler) == HAL_OK) {
-        if (HAL_DMA2D_ConfigLayer(&Dma2d_Handler, 1) == HAL_OK) {
-            if (HAL_DMA2D_Start(&Dma2d_Handler, (uint32_t) pSrc, (uint32_t) pDst, xSize, 1) == HAL_OK) {
-                /* DMAÂÖÑ¯´«Êä*/
-                HAL_DMA2D_PollForTransfer(&Dma2d_Handler, 10);
-            }
-        }
+  /* DMA2D åˆå§‹åŒ– */
+  if(HAL_DMA2D_Init(&Dma2d_Handler) == HAL_OK)
+  {
+    if(HAL_DMA2D_ConfigLayer(&Dma2d_Handler, 1) == HAL_OK)
+    {
+      if (HAL_DMA2D_Start(&Dma2d_Handler, (uint32_t)pSrc, (uint32_t)pDst, xSize, 1) == HAL_OK)
+      {
+        /* DMAè½®è¯¢ä¼ è¾“*/
+        HAL_DMA2D_PollForTransfer(&Dma2d_Handler, 10);
+      }
     }
+  }
 }
 
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
