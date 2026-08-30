@@ -80,7 +80,9 @@ static void MPU_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 void LTDC_demo(void);
+
 void LCD_Test(void);
+
 /* USER CODE END 0 */
 
 /**
@@ -293,7 +295,7 @@ void LCD_Test(void) {
     /*选择字体*/
     LCD_SetFont(&LCD_DEFAULT_FONT);
 
-    LCD_DisplayStringLine(1, (uint8_t *) "BH 5.0 inch LCD para:");
+    LCD_DisplayStringLine(1, (uint8_t *) "BH 7.0 inch LCD para:");
     LCD_DisplayStringLine(2, (uint8_t *) "Image resolution:800x480 px");
     LCD_DisplayStringLine(3, (uint8_t *) "Touch pad:5 point touch supported");
     LCD_DisplayStringLine(4, (uint8_t *) "Use STM32-LTDC directed driver,");
