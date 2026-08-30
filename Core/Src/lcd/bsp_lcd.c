@@ -113,7 +113,7 @@ const LCD_PARAM_TypeDef lcd_param[LCD_TYPE_NUM]={
 };
 
 
-LCD_TypeDef cur_lcd = INCH_5;
+LCD_TypeDef cur_lcd = INCH_7;
 
 
 static void DrawChar(uint16_t Xpos, uint16_t Ypos, const uint8_t *c);
@@ -317,10 +317,6 @@ void LCD_ClockConfig(void)
 }
 void LCD_Init(void)
 {
-    /* 使能LTDC时钟 */
-    __HAL_RCC_LTDC_CLK_ENABLE();
-    /* 使能DMA2D时钟 */
-    __HAL_RCC_DMA2D_CLK_ENABLE();
 	  /* 液晶屏时钟配置 */
 		// LCD_ClockConfig();
     /* 初始化LCD引脚 */
