@@ -322,11 +322,9 @@ void LCD_Init(void)
     /* 使能DMA2D时钟 */
     __HAL_RCC_DMA2D_CLK_ENABLE();
 	  /* 液晶屏时钟配置 */
-		LCD_ClockConfig();
+		// LCD_ClockConfig();
     /* 初始化LCD引脚 */
-    LCD_GPIO_Config();
-    /* 初始化SDRAM 用作LCD 显存*/
-    // SDRAM_Init();
+    // LCD_GPIO_Config();
     /* 配置LTDC参数 */
     Ltdc_Handler.Instance = LTDC;
     /* 配置行同步信号宽度(HSW-1) */
