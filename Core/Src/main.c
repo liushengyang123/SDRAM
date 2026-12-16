@@ -125,6 +125,7 @@ int main(void) {
 
     // SDRAM_Check();
 
+    // LTDC控制LCD
     LTDC_demo();
     /* USER CODE END 2 */
 
