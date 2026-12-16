@@ -237,6 +237,10 @@ void SDRAM_Check(void) {
     }
 }
 
+/**
+ * STM32H743IIT6 开发板 屏幕是RGB屏幕，像素800 * 480。
+ * 野火视频课程第24讲第六节是这个屏幕的课程
+ */
 void LTDC_demo() {
     printf("\r\n 欢迎使用野火  STM32 H743 开发板。\r\n");
     printf("\r\n野火STM32H743 LTDC液晶显示英文测试例程\r\n");
@@ -252,10 +256,10 @@ void LTDC_demo() {
 
     /* LCD 端口初始化 */
     LCD_Init();
-    /* LCD 第一层初始化 */
-    LCD_LayerInit(0, LCD_FB_START_ADDRESS,RGB888);
-    /* LCD 第二层初始化 */
-    LCD_LayerInit(1, LCD_FB_START_ADDRESS + (LCD_GetXSize() * LCD_GetYSize() * 4),ARGB8888);
+    /* 第 0 层用 RGB565，带宽约为 RGB888 的一半 */
+    LCD_LayerInit(0, LCD_FB_START_ADDRESS, RGB565);
+    /* 第 1 层只在透明演示时打开，显存紧挨着第 0 层 */
+    LCD_LayerInit(1, LCD_FB_START_ADDRESS + (LCD_GetXSize() * LCD_GetYSize() * 2), ARGB8888);
     /* 使能LCD，包括开背光 */
     LCD_DisplayOn();
 
@@ -274,6 +278,8 @@ void LTDC_demo() {
     /* 配置第一和第二层的透明度,最小值为0，最大值为255*/
     LCD_SetTransparency(0, 255);
     LCD_SetTransparency(1, 0);
+    /* 第 1 层不用时关掉，避免 LTDC 空读一整层显存 */
+    LCD_SetLayerVisible(1, DISABLE);
 
     while (1) {
         LCD_Test();
@@ -415,6 +421,8 @@ void LCD_Test(void) {
         LCD_ClearLine(8);
         LCD_DisplayStringLine(8, (uint8_t *) "Transparency effect:");
 
+        /* 只在这一帧打开前景层 */
+        LCD_SetLayerVisible(1, ENABLE);
         /*设置前景层不透明度*/
         LCD_SetTransparency(1, 128);
 
@@ -434,8 +442,9 @@ void LCD_Test(void) {
         /* 选择LCD背景层 */
         LCD_SelectLayer(0);
         LCD_Clear(LCD_COLOR_BLACK);
-        /*设置背景层不透明*/
+        /* 前景层恢复全透明并关闭，后面的圆只画在第 0 层 */
         LCD_SetTransparency(1, 0);
+        LCD_SetLayerVisible(1, DISABLE);
 
 
         /*在背景画一个绿色圆*/

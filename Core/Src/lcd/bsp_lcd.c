@@ -17,6 +17,7 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "./bsp_lcd.h"
+#include "main.h"
 
 #include "../delay/core_delay.h"
 #include "stm32h743xx.h"
@@ -300,25 +301,27 @@ void LCD_ClockConfig(void)
 {
   static RCC_PeriphCLKInitTypeDef  periph_clk_init_struct;
 
-	/* 液晶屏时钟配置 */
-	/* 5寸屏的典型PCLK为27 MHz，因此PLL3R配置为提供此时钟 */
-	/* AMPIRE640480 LCD clock configuration */
-	/* PLL3_VCO Input = HSE_VALUE/PLL3M = 1 Mhz */
-	/* PLL3_VCO Output = PLL3_VCO Input * PLL3N = 270 Mhz */
-	/* PLLLCDCLK = PLL3_VCO Output/PLL3R = 270/10 = 27Mhz */
-	/* LTDC clock frequency = PLLLCDCLK = 27 Mhz */
+	/* PLL3_VCO Input = HSE_VALUE/PLL3M = 1 MHz */
+	/* PLL3_VCO Output = PLL3_VCO Input * PLL3N = 270 MHz */
+	/* LTDC pixel clock = PLL3R = 270/12 = 22.5 MHz */
 	periph_clk_init_struct.PeriphClockSelection = RCC_PERIPHCLK_LTDC;
 	periph_clk_init_struct.PLL3.PLL3M = 25;
 	periph_clk_init_struct.PLL3.PLL3N = 270;
 	periph_clk_init_struct.PLL3.PLL3P = 2;
 	periph_clk_init_struct.PLL3.PLL3Q = 2;
 	periph_clk_init_struct.PLL3.PLL3R = 12;
-	HAL_RCCEx_PeriphCLKConfig(&periph_clk_init_struct);
+	periph_clk_init_struct.PLL3.PLL3RGE = RCC_PLL3VCIRANGE_0;
+	periph_clk_init_struct.PLL3.PLL3VCOSEL = RCC_PLL3VCOWIDE;
+	periph_clk_init_struct.PLL3.PLL3FRACN = 0;
+	if (HAL_RCCEx_PeriphCLKConfig(&periph_clk_init_struct) != HAL_OK)
+	{
+		Error_Handler();
+	}
 }
 void LCD_Init(void)
 {
-	  /* 液晶屏时钟配置 */
-		// LCD_ClockConfig();
+	  /* 液晶屏时钟配置：22.5 MHz，给 16 位 SDRAM 留出带宽 */
+		LCD_ClockConfig();
     /* 初始化LCD引脚 */
     // LCD_GPIO_Config();
     /* 配置LTDC参数 */
