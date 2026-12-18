@@ -9,7 +9,7 @@ set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR ARM)
 
 # ARM交叉编译器路径
-set(TOOLCHAIN_ROOT "/Users/liuyang/arm-gnu-toolchain-13.2.Rel1-darwin-arm64-arm-none-eabi/bin")
+set(TOOLCHAIN_ROOT "/opt/ST/STM32CubeCLT_1.21.0/GNU-tools-for-STM32/bin")
 set(CMAKE_C_COMPILER ${TOOLCHAIN_ROOT}/arm-none-eabi-gcc)
 set(CMAKE_CXX_COMPILER ${TOOLCHAIN_ROOT}/arm-none-eabi-g++)
 set(CMAKE_ASM_COMPILER ${TOOLCHAIN_ROOT}/arm-none-eabi-gcc)
